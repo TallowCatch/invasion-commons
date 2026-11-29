@@ -53,6 +53,10 @@ One page for the budgeted-overseer work: an overseer that can only check a few a
 | 31 | **Clean Up: the rule can be obeyed while the commons dies, so inspecting individuals cannot protect it (H5)** | 54–72% of pollution crossings in overseen learner runs had no violation by anyone in the rule's 100-step window (Harvest: 0 of 580). Seven never-violating bots still lose the orchard in 62% of games | solid offline (21 runs + bots, 32 episodes each) | `formulation/h5_lpgf/results.md` §8 |
 | 32 | **A look shorter than the rule's window proves nothing (H9)** | Clean Up learners: w = 50 → 12 apples, dead, 0% proved (no overseer: 29); w = 150 → 130, alive 52%; w = 50 + presumed guilt → 312, alive 100%, 35 wrongful sanctions a game | solid direction (3 seeds; Clean Up learning unstable) | `formulation/03_hypotheses.md` H9 |
 | 33 | **Double the agents and the map at the same sanction ρ and the outcome per agent is the same (H1)**; splitting into 4 regions hurts much less with more agents per region (H7) | 14 agents, k = 4: 60–67 apples per agent, all alive, vs 63–68 with 7 agents, k = 2. 4 regions: 40 per agent, alive 78% (7 agents: 11, dead); with sharing 56, alive (7 agents: 26, alive 15%) | solid (21 runs, 3 seeds) | `formulation/03_hypotheses.md` H1, H7 |
+| 34 | **A bigger sanction cannot make predictable looks work; about half the looks random is enough (Props 5.3–5.5)** | Visible looks, repeat offenders first: 70–71 apples, dead, at c = 1, 2 and 4. ε = 0.5 restores the random level at c = 1 (495); at c = 2, ε = 0.3 suffices (512) | solid (39 runs, 3–5 seeds) | `formulation/phase4_results.md` |
+| 35 | **Same ρ, same violations at convergence, but rare large sanctions cost welfare** | 3e8 steps: k = 1 vs 7 violations 28.5 vs 29.2; apples 458 vs 489 | solid (6 runs at 3e8) | same |
+| 36 | **Clean Up: full enforcement kills the commons; agents comply by not eating and stop cleaning (Prop 5.11)** | k = 7, c = 1: 2 apples, dead, 1.4 violations, cleaning 37–71 (k = 2: 112 apples). Stricter rule W = 25: alive in 3 of 3 | solid direction (9 runs; bimodal at c = 2) | same |
+| 37 | **Headcount-proportional regional budgets recover the central overseer (Prop 5.12)** | 4 regions: 472 apples (central 454; equal 76; largest remainder 314) | solid (12 runs) | same |
 
 **Caveat on findings 12–16 and the 159 decentralised GPU runs (found 22 Nov).** In the current regional overseer (`overseer/socialjax/decentralised.py`), an agent's record of its last w steps travels with it, and any overseer's check reads all of it, including steps spent in other regions. So these results are for regional overseers that hand records over to each other for free. They measure only the loss from checks being in the wrong place, not the loss from evidence left behind when an agent crosses a boundary. The latter (the formulation's P_0 and claim D1) needs the local-records overseer being built on branch `claude/locality-scale`.
 
@@ -123,11 +127,9 @@ So far cost is counted in checks per game: 1 check per step is 1,000 checks a ga
 
 | What | Runs | Job |
 |---|---|---|
-| X2 ε sweep, sanction vs predictability (Props 5.3–5.5) | 33 | 38898974 |
-| X4 Clean Up full inspection (Prop 5.11) | 6 | 38898975 |
-| X3 k = 1 vs 7 at 3e8 (spread) | 6 | 38898976 |
-| X1 seeds 4–5 on key arms | 56 | 38898979 |
-| X5 judges 3B–72B; X6, X7, X10 | agents | branches `claude/x5-capability-curve`, `claude/x6-x7-x10` |
+| X5 capability curve RL (3B, 7B, 14B, 32B judges) | 24 | 38957295 |
+| X5 72B judging | 1 | 38957268 |
+| X7 public catches (rerun on large GPUs) | 6 | 38957275 |
 
 Stages 2–3, the mistakes test, the 40 LLM-inspector runs, the Coins list and the trained-agent locality job are done (as of 23 Nov).
 
@@ -139,6 +141,8 @@ Nodes comp035 and comp040 have broken GPUs and are excluded.
 - **The plan for using both testbeds:** `phd_plan/2026-11-21_way_forward.md` (written 21 Nov).
 
 ## Log
+
+- **29 Nov.** X1–X4, X6, X10 done and analysed (findings 34–37; `formulation/phase4_results.md`). X3's spread prediction half falsified; H3b at k = 1 not significant at 5 seeds. X5 judges fitted, predictions committed before RL; X5 RL, 72B judge and X7 reruns queued.
 
 - **26 Nov (later).** Formulation draft 2 (`formulation/05_formulation.md`, Griffin-style) with pre-registered predictions; X1–X4 submitted (101 runs); X5–X7, X10 started by agents.
 

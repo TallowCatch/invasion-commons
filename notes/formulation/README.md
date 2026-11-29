@@ -132,7 +132,8 @@ Nine hypotheses:
 - **`05_formulation.md`** written: the game (Definition 3.1), oversight equilibrium (3.2), realised sanction and capability gap (3.3), the SocialJax instances, and propositions 5.1–5.12 with predictions.
 - **Submitted to CREATE (26 Nov):** X2 ε sweep and sanction vs predictability (33 runs, job 38898974); X4 Clean Up full inspection (6, 38898975); X3 k = 1 vs 7 at 3e8 (6, 38898976); X1 seeds 4–5 on 28 key arms (56, 38898979).
 - **Started with helper agents:** X5 capability curve (Qwen 2.5 3B–72B judges on CREATE, branch `claude/x5-capability-curve`); X6 regional headcount budgets, X7 public catches, X10 stricter Clean Up rule (branch `claude/x6-x7-x10`).
-- **Desk work:** X8 cost frontier (after X5), X9 BazaarBench as an instance of the game.
+- **Desk work:** X8 cost frontier (after X5), X9 BazaarBench as an instance of the game (done).
+- **29 Nov: X1–X4, X6, X10 analysed** (`phase4_results.md`). Held: 5.3–5.6, 5.11, 5.12. Half falsified: the spread remark (violations converge, welfare does not). Loose: the randomness floor. H3b at k = 1 not significant at 5 seeds. X5 predictions committed (`x5_capability/predictions.md`); X5 RL (38957295), 72B judging (38957268) and X7 reruns (38957275) queued.
 
 ### Phase 5: experiments (later)
 
