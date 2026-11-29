@@ -53,7 +53,7 @@ X5_DIR = "notes/formulation/x5_capability"
 X5_TAGS = tuple(f"qwen2.5-{s}_reason" for s in ("3b", "7b", "14b", "32b", "72b"))
 
 
-def x5(tags=X5_TAGS, out_dir=X5_DIR, levels=(1.0, 2.0), seeds=(1, 2, 3)):
+def x5(tags=X5_TAGS[:4], out_dir=X5_DIR, levels=(1.0, 2.0), seeds=(1, 2, 3)):
     """X5, the capability curve (notes/formulation/x5_capability/predictions.md): each Qwen2.5 judge at k = 1,
     c in {1, 2}, seeds 1-3, random checks. A judge whose fitted table beats a constant rate on held-out items plays
     its table (runs() with arm "table"); otherwise it plays a coin flip at its bank-average alpha and beta from
