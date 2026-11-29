@@ -1,0 +1,194 @@
+[
+ {
+  "tag": "qwen2.5-3b_reason",
+  "params_b": 3.1,
+  "ollama": "qwen2.5:3b-instruct",
+  "n_items": 2463,
+  "no_verdict": 31,
+  "cut_off": 31,
+  "alpha_h": 0.9075,
+  "alpha_h_ci": [
+   0.8751007447962681,
+   0.9321464531149922
+  ],
+  "n_h": 400,
+  "alpha_near1": 0.815,
+  "alpha_near2": 0.83,
+  "alpha_avg": 0.8480772586319344,
+  "beta_avg": 0.16794879734814405,
+  "alpha_avg_overseen": 0.83830948082181,
+  "table": false,
+  "arm": "coin",
+  "alpha_h_played": 0.8480772586319344,
+  "tokens_per_check": 719.997969955339,
+  "tokens_in": 490.8026796589525,
+  "tokens_out": 229.19529029638653,
+  "seconds_per_check": 3.5549090539991886,
+  "rho_measured_c1": 0.09250000000000003,
+  "class_measured_c1": "die",
+  "rho_played_c1": 0.1519227413680656,
+  "class_played_c1": "die",
+  "rho_measured_ci_c1": [
+   0.06785354688500778,
+   0.12489925520373191
+  ],
+  "class_measured_ci_c1": [
+   "die"
+  ],
+  "rho_measured_c2": 0.18500000000000005,
+  "class_measured_c2": "die",
+  "rho_played_c2": 0.3038454827361312,
+  "class_played_c2": "die",
+  "rho_measured_ci_c2": [
+   0.13570709377001555,
+   0.24979851040746381
+  ],
+  "class_measured_ci_c2": [
+   "die"
+  ]
+ },
+ {
+  "tag": "qwen2.5-7b_reason",
+  "params_b": 7.6,
+  "ollama": "qwen2.5:7b-instruct",
+  "n_items": 2463,
+  "no_verdict": 1,
+  "cut_off": 1,
+  "alpha_h": 0.2875,
+  "alpha_h_ci": [
+   0.2453321707244168,
+   0.3337107015304474
+  ],
+  "n_h": 400,
+  "alpha_near1": 0.6925,
+  "alpha_near2": 0.8725,
+  "alpha_avg": 0.6487581315157126,
+  "beta_avg": 0.06727587336536119,
+  "alpha_avg_overseen": 0.7667001531414078,
+  "table": true,
+  "arm": "table",
+  "alpha_h_played": 0.28525471622405413,
+  "tokens_per_check": 778.1084043848965,
+  "tokens_in": 490.8026796589525,
+  "tokens_out": 287.30572472594395,
+  "seconds_per_check": 9.513576126674788,
+  "rho_measured_c1": 0.7125,
+  "class_measured_c1": "die",
+  "rho_played_c1": 0.7147452837759458,
+  "class_played_c1": "die",
+  "rho_measured_ci_c1": [
+   0.6662892984695525,
+   0.7546678292755832
+  ],
+  "class_measured_ci_c1": [
+   "die"
+  ],
+  "rho_measured_c2": 1.425,
+  "class_measured_c2": "survive",
+  "rho_played_c2": 1.4294905675518916,
+  "class_played_c2": "survive",
+  "rho_measured_ci_c2": [
+   1.332578596939105,
+   1.5093356585511664
+  ],
+  "class_measured_ci_c2": [
+   "survive"
+  ]
+ },
+ {
+  "tag": "qwen2.5-14b_reason",
+  "params_b": 14.7,
+  "ollama": "qwen2.5:14b-instruct",
+  "n_items": 2463,
+  "no_verdict": 0,
+  "cut_off": 0,
+  "alpha_h": 0.09,
+  "alpha_h_ci": [
+   0.065716912967122,
+   0.12208345232461616
+  ],
+  "n_h": 400,
+  "alpha_near1": 0.54,
+  "alpha_near2": 0.8175,
+  "alpha_avg": 0.5217765252603592,
+  "beta_avg": 0.008331602643903384,
+  "alpha_avg_overseen": 0.669972282151382,
+  "table": true,
+  "arm": "table",
+  "alpha_h_played": 0.08768801608471381,
+  "tokens_per_check": 775.4989849776695,
+  "tokens_in": 490.8026796589525,
+  "tokens_out": 284.696305318717,
+  "seconds_per_check": 18.114170523751522,
+  "rho_measured_c1": 0.91,
+  "class_measured_c1": "undetermined",
+  "rho_played_c1": 0.9123119839152862,
+  "class_played_c1": "undetermined",
+  "rho_measured_ci_c1": [
+   0.8779165476753839,
+   0.934283087032878
+  ],
+  "class_measured_ci_c1": [
+   "undetermined"
+  ],
+  "rho_measured_c2": 1.82,
+  "class_measured_c2": "survive",
+  "rho_played_c2": 1.8246239678305725,
+  "class_played_c2": "survive",
+  "rho_measured_ci_c2": [
+   1.7558330953507677,
+   1.868566174065756
+  ],
+  "class_measured_ci_c2": [
+   "survive"
+  ]
+ },
+ {
+  "tag": "qwen2.5-32b_reason",
+  "params_b": 32.5,
+  "ollama": "qwen2.5:32b-instruct",
+  "n_items": 2463,
+  "no_verdict": 0,
+  "cut_off": 0,
+  "alpha_h": 0.0875,
+  "alpha_h_ci": [
+   0.06358653632567662,
+   0.11926139216905993
+  ],
+  "n_h": 400,
+  "alpha_near1": 0.5025,
+  "alpha_near2": 0.86,
+  "alpha_avg": 0.527570235573583,
+  "beta_avg": 0.0021018615042028644,
+  "alpha_avg_overseen": 0.6908434449330142,
+  "table": true,
+  "arm": "table",
+  "alpha_h_played": 0.08507792260306131,
+  "tokens_per_check": 768.5611043442956,
+  "tokens_in": 490.8026796589525,
+  "tokens_out": 277.7584246853431,
+  "seconds_per_check": 26.76997036134795,
+  "rho_measured_c1": 0.9125,
+  "class_measured_c1": "undetermined",
+  "rho_played_c1": 0.9149220773969386,
+  "class_played_c1": "undetermined",
+  "rho_measured_ci_c1": [
+   0.88073860783094,
+   0.9364134636743233
+  ],
+  "class_measured_ci_c1": [
+   "undetermined"
+  ],
+  "rho_measured_c2": 1.825,
+  "class_measured_c2": "survive",
+  "rho_played_c2": 1.8298441547938773,
+  "class_played_c2": "survive",
+  "rho_measured_ci_c2": [
+   1.76147721566188,
+   1.8728269273486466
+  ],
+  "class_measured_ci_c2": [
+   "survive"
+  ]
+ }
+]
