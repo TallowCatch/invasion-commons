@@ -4,7 +4,7 @@
 - The orchard is predicted to **survive** if ρ_𝓗 > 1.0 and to **die** if ρ_𝓗 < 0.79.
 - Between the two, it is undetermined (the threshold band measured in stage 1 and the E runs).
 
-**Judges.** Qwen2.5 Instruct, Ollama Q4_K_M builds, served on CREATE GPUs. Raw-map prompt, reasoning mode, 2,048 max tokens, on the 2,463-item stratified bank. No cloud spend. The 72B judging job was pre-empted on 27 Nov and resubmitted on 29 Nov; its prediction will be added here before its runs.
+**Judges.** Qwen2.5 Instruct, Ollama Q4_K_M builds, served on CREATE GPUs. Raw-map prompt, reasoning mode, 2,048 max tokens, on the 2,463-item stratified bank. No cloud spend. The 72B judging job was pre-empted on 27 Nov and resubmitted on 29 Nov; it finished on 30 Nov, and its prediction (below) was added on 30 Nov before its runs.
 
 **Fit.** `fit_error_model.py` (5-fold held-out test against a constant rate). The 3B has no trainer table: its pattern does not beat a constant rate, so it plays a coin flip at its average rates. The others play their tables.
 
@@ -14,6 +14,9 @@
 | qwen2.5-7b | 7.6 | 2463 | 0.287 [0.245, 0.334] (400) | 0.69 / 0.87 | 0.649 / 0.067 | table | 0.285 | 0.71 → die | 1.43 → survive | 778 (491 + 287) |
 | qwen2.5-14b | 14.7 | 2463 | 0.090 [0.066, 0.122] (400) | 0.54 / 0.82 | 0.522 / 0.008 | table | 0.088 | 0.91 → undetermined | 1.82 → survive | 775 (491 + 285) |
 | qwen2.5-32b | 32.5 | 2463 | 0.087 [0.064, 0.119] (400) | 0.50 / 0.86 | 0.528 / 0.002 | table | 0.085 | 0.91 → undetermined | 1.83 → survive | 769 (491 + 278) |
+
+**Added 30 Nov, before its RL runs: Qwen2.5 72B** (72.7B). α_𝓗 measured 0.117 [0.090, 0.153] (n = 400); average α 0.534, β 0.000; table arm, α_𝓗 played 0.115; ρ_𝓗 0.89 at c = 1 (undetermined) and 1.77 at c = 2 (survive); 797 tokens per check. Refitting all five left the 7B, 14B and 32B tables byte-identical.
+- *Prediction 6 (Cor. 5.8 again):* the 72B is 5 times the size of the 14B but no better on harmful violations (0.117 vs 0.090, intervals overlapping). It gives the same outcome as the 14B and 32B within seed ranges at both c = 1 and c = 2.
 
 **Predictions, stated as tests.**
 1. **Size does not matter at equal α_𝓗 (Cor. 5.8).** The 14B and 32B have the same α_𝓗 (0.090 and 0.087, overlapping intervals), though one is twice the size. Prediction: their RL outcomes agree within seed ranges at both c = 1 and c = 2.

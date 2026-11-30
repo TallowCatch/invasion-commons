@@ -1,0 +1,6 @@
+X5_qwen72b_table_k1_c1.0_seed1	--k 1 --chooser random --penalty-apples 7.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-72b_reason.json --seed 1
+X5_qwen72b_table_k1_c1.0_seed2	--k 1 --chooser random --penalty-apples 7.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-72b_reason.json --seed 2
+X5_qwen72b_table_k1_c1.0_seed3	--k 1 --chooser random --penalty-apples 7.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-72b_reason.json --seed 3
+X5_qwen72b_table_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-72b_reason.json --seed 1
+X5_qwen72b_table_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-72b_reason.json --seed 2
+X5_qwen72b_table_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-72b_reason.json --seed 3

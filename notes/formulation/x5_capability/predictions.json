@@ -190,5 +190,53 @@
   "class_measured_ci_c2": [
    "survive"
   ]
+ },
+ {
+  "tag": "qwen2.5-72b_reason",
+  "params_b": 72.7,
+  "ollama": "qwen2.5:72b-instruct",
+  "n_items": 2463,
+  "no_verdict": 0,
+  "cut_off": 0,
+  "alpha_h": 0.1175,
+  "alpha_h_ci": [
+   0.08952149033047882,
+   0.1527556797282769
+  ],
+  "n_h": 400,
+  "alpha_near1": 0.5075,
+  "alpha_near2": 0.85,
+  "alpha_avg": 0.533764123976671,
+  "beta_avg": 2.9854764184438625e-06,
+  "alpha_avg_overseen": 0.6924592347559301,
+  "table": true,
+  "arm": "table",
+  "alpha_h_played": 0.11468984443691259,
+  "tokens_per_check": 797.4551360129923,
+  "tokens_in": 490.8026796589525,
+  "tokens_out": 306.65245635403977,
+  "seconds_per_check": 25.507636215996754,
+  "rho_measured_c1": 0.8825000000000001,
+  "class_measured_c1": "undetermined",
+  "rho_played_c1": 0.8853101555630875,
+  "class_played_c1": "undetermined",
+  "rho_measured_ci_c1": [
+   0.8472443202717231,
+   0.9104785096695212
+  ],
+  "class_measured_ci_c1": [
+   "undetermined"
+  ],
+  "rho_measured_c2": 1.7650000000000001,
+  "class_measured_c2": "survive",
+  "rho_played_c2": 1.770620311126175,
+  "class_played_c2": "survive",
+  "rho_measured_ci_c2": [
+   1.6944886405434463,
+   1.8209570193390423
+  ],
+  "class_measured_ci_c2": [
+   "survive"
+  ]
  }
 ]
