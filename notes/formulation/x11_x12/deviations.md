@@ -64,6 +64,13 @@ in hidden mode minus its welfare in visible mode, and minus its welfare in full 
 partition's limit). It submits one GPU array of 24 runs per generation (8 per mode, all three modes together), waits by
 polling `squeue` every 5 minutes rather than holding `sbatch --wait` open (a dropped connection to the scheduler would
 otherwise end the wait), and writes its full state to JSON after every step. If the search outlasts 2 days, a
-successor job (queued with `afternotok`) resumes from the JSON; a driver that finishes cancels its successor. Whether
-the cpu partition allows this and whether `sbatch` works from inside a job is checked before the driver is started
-(result added below).
+successor job (queued with `afternotok`) resumes from the JSON; a driver that finishes cancels its successor.
+
+Checked on CREATE on 30 Nov before starting the driver:
+- The cpu partition allows 2-day jobs (`sinfo`: time limit 2-00:00:00); public_cpu has no per-user wall-time cap.
+- `sbatch` and `squeue` work from inside a running job (test job 38979527 on arc-hpc-vm003 submitted job 38979574
+  and saw it in `squeue`), and the venv's Python 3.11.6 with numpy runs on the compute node.
+- But our priority on the cpu partition is very low (a 20-minute test job, 38979445, was still waiting after 20
+  minutes, priority 19, with about 700 jobs queued on the partition). So the driver is submitted to `cpu,interruptible_cpu` with `--requeue`: it starts on
+  whichever frees first. If it is preempted on interruptible_cpu, Slurm requeues it and it resumes from the JSON.
+  This is the "closest robust alternative" the spec asked for; nothing about the search changes.

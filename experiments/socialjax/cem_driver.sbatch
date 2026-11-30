@@ -6,11 +6,13 @@
 #   mkdir -p /scratch/users/$USER/x12_cem/logs
 #   sbatch --export=ALL,REPO=/scratch/users/$USER/socialjax_work/invasion-commons-x11,STATE=/scratch/users/$USER/x12_cem/cem_state.json \
 #       experiments/socialjax/cem_driver.sbatch
-# The cpu partition allows 2 days. In case the search takes longer, each driver first queues a successor that starts
+# It may start on cpu (2-day limit) or interruptible_cpu (preemptible; --requeue restarts it, and it resumes from
+# $STATE). In case the search takes longer than 2 days, each driver first queues a successor that starts
 # only if this job fails or runs out of time (afternotok) and resumes from $STATE; a driver that finishes cancels it.
 # CHAIN caps the successors at 6, so a driver that keeps failing (a bug) does not resubmit itself for ever.
 #SBATCH --job-name=x12_cem
-#SBATCH --partition=cpu
+#SBATCH --partition=cpu,interruptible_cpu
+#SBATCH --requeue
 #SBATCH --time=2-00:00:00
 #SBATCH --mem=2G
 #SBATCH --cpus-per-task=1
@@ -21,12 +23,13 @@ CHAIN=${CHAIN:-0}
 SCRIPT=$REPO/experiments/socialjax/cem_driver.sbatch
 # sbatch from inside a job: drop this job's SLURM_*/SBATCH_* settings so they do not leak into the jobs it submits
 CLEAN="env $(compgen -e | grep -E '^(SLURM|SBATCH)_' | sed 's/^/-u /' | tr '\n' ' ')"
-NEXT=""
-if [ "$CHAIN" -lt 6 ]; then
-    NEXT=$($CLEAN sbatch --parsable --dependency=afternotok:$SLURM_JOB_ID \
+NEXT_NAME=x12_cem_after_$SLURM_JOB_ID
+NEXT=$(squeue -h -u "$USER" -n "$NEXT_NAME" -o %i | head -1)  # already queued if this job was requeued
+if [ -z "$NEXT" ] && [ "$CHAIN" -lt 6 ]; then
+    NEXT=$($CLEAN sbatch --parsable --job-name="$NEXT_NAME" --dependency=afternotok:$SLURM_JOB_ID \
         --export=ALL,REPO=$REPO,STATE=$STATE,CHAIN=$((CHAIN + 1)) "$SCRIPT")
-    echo "$(date): successor $NEXT queued (starts only if job $SLURM_JOB_ID fails or times out)"
 fi
+echo "$(date): successor ${NEXT:-none} (starts only if job $SLURM_JOB_ID fails or times out)"
 module load python/3.11.6-gcc-13.2.0 2>/dev/null || echo "module python/3.11.6 not found; using the venv python"
 source "$WORK/venv/bin/activate"
 cd "$REPO"
