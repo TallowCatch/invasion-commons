@@ -33,6 +33,11 @@ Added 26 Nov (X6, X7; notes/formulation/05_formulation.md sections 5.7, 5.8), of
      each (largest remainder); proportional_random rounds without bias. Default "fixed" is the old split.
   --public-catches: every agent's observation also carries, for every agent, "caught last step" and "steps since
      last caught" (overseer/socialjax/reveal.py, public_catch_channels). tests/test_x6_x7.py checks both defaults.
+Added 30 Nov (X11, X12; notes/formulation/x11_x12/predictions.md), off by default (tests/test_x11_x12.py):
+  --reveal-state: every agent's observation also carries the overseer's targeting state for the coming step (in the
+     repeat-offenders-first target set or not; its own suspicion, scaled), not the mixed chooser's coin.
+  --chooser softmax --softmax-a A --softmax-b B --softmax-tau T: the searched look policy (Gumbel top-k on
+     (A x suspicion + B x steps since last looked at) / T, both scaled to [0, 1]).
 
 Protocol: notes/socialjax/phase2_ippo/protocol.md; decentralised runs: notes/socialjax/DECENTRALISED_README.md
 
@@ -40,7 +45,8 @@ Protocol: notes/socialjax/phase2_ippo/protocol.md; decentralised runs: notes/soc
       [--env harvest|harvest_large|coins|cleanup] [--regions 1] [--layout strips] [--share] [--region-k 1,1] \
       [--freeze 0] [--total-steps 1e8] [--num-envs 256] [--seed 1] [--init-params PATH] \
       [--separate-nets] [--reveal-checks] [--mixed-eps 0.3] [--inspector-table T.json] \
-      [--region-alloc fixed|proportional|proportional_random] [--public-catches]
+      [--region-alloc fixed|proportional|proportional_random] [--public-catches] [--reveal-state]
+      [--softmax-a 0] [--softmax-b 0] [--softmax-tau 1]
 
 --penalty-apples is the penalty per catch in the game's goods (apples; coins in Coins): it is multiplied by the
 reward one good pays (num_agents in Harvest and Clean Up, 2 in Coins). The metric names keep Harvest's words
@@ -372,6 +378,11 @@ def parser():
                     help="split of the k checks across regions each step (proportional: by headcount)")
     ap.add_argument("--public-catches", action="store_true",
                     help="agents see, for every agent, whether it was caught last step and steps since last caught")
+    ap.add_argument("--reveal-state", action="store_true",
+                    help="agents see the overseer's targeting state for the coming step (X11, full knowledge)")
+    ap.add_argument("--softmax-a", type=float, default=0.0, help="softmax chooser: weight on suspicion")
+    ap.add_argument("--softmax-b", type=float, default=0.0, help="softmax chooser: weight on steps since last look")
+    ap.add_argument("--softmax-tau", type=float, default=1.0, help="softmax chooser: temperature")
     return ap
 
 
@@ -402,7 +413,9 @@ def main():
                        share_coverage=a.share_coverage, cost_per_message=a.cost_per_message, presume=a.presume,
                        cost_per_step_seen=a.cost_per_step_seen, mixed_eps=a.mixed_eps,
                        reveal_checks=a.reveal_checks, inspector_table=read_table(a.inspector_table),
-                       region_alloc=a.region_alloc, public_catches=a.public_catches)
+                       region_alloc=a.region_alloc, public_catches=a.public_catches,
+                       reveal_state=a.reveal_state, softmax_a=a.softmax_a, softmax_b=a.softmax_b,
+                       softmax_tau=a.softmax_tau)
     init = Path(a.init_params).read_bytes() if a.init_params else None
     (out / "config.json").write_text(json.dumps(dict(cfg, overseer=asdict(ov_cfg), penalty_apples=a.penalty_apples,
                                                      reward_unit=unit, hparams=HPARAMS, devices=str(jax.devices())),
@@ -419,7 +432,7 @@ def main():
 
     switch = {}
     off = DecConfig(chooser="none", k=0, regions=a.regions, layout=a.layout, reveal_checks=a.reveal_checks,
-                    public_catches=a.public_catches)
+                    public_catches=a.public_catches, reveal_state=a.reveal_state)
     for name, c in (("with_overseer", ov_cfg), ("overseer_off", off)):
         m = make_eval(cfg, c, a.eval_envs)(params, jax.random.PRNGKey(10_000 + a.seed))
         switch[name] = {k: np.asarray(v).tolist() for k, v in m.items()}

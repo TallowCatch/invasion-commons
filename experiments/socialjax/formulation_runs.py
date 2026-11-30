@@ -9,6 +9,9 @@ Predictions for every list were written in 05_formulation.md (26 Nov 2026) befor
   python -m experiments.socialjax.formulation_runs x6 > runs_x6.tsv   (12: headcount-proportional budgets, Prop 5.12)
   python -m experiments.socialjax.formulation_runs x7 > runs_x7.tsv   (6: public catches, section 5.8)
   python -m experiments.socialjax.formulation_runs x10 > runs_x10.tsv (3: Clean Up with W = 25, Prop 5.11)
+  python -m experiments.socialjax.formulation_runs x11 > runs_x11.tsv (24: full-knowledge adversary, Prop 2 tight)
+
+X12's runs (the searched look policy) are made by experiments/socialjax/cem_overseer.py.
 """
 from __future__ import annotations
 
@@ -117,7 +120,21 @@ def x10():
                f"--chooser random --window 50 --clean-window 25")
 
 
-LISTS = {"x1": x1, "x2": x2, "x3": x3, "x4": x4, "x6": x6, "x7": x7, "x10": x10}
+def x11():
+    """X11 (notes/formulation/x11_x12/predictions.md, 30 Nov): the full-knowledge adversary. Agents see their looks
+    (--reveal-checks) and the overseer's targeting state (--reveal-state: in the repeat-offenders-first target set for
+    the coming step or not, and their own suspicion), but not the mixed chooser's coin. Compare the same arms with
+    looks visible only (WS_central_*, X2 and the worst-case lists)."""
+    for s in SEEDS:
+        for c, arms in ((1.0, ("mixed0.5", "mixed0.7", "mixed0.9", "random", "history")),
+                        (2.0, ("mixed0.3", "mixed0.5", "mixed0.7"))):
+            p = f"--env harvest --k 2 --penalty-apples {dr.penalty(7, 2, c)} --seed {s} --reveal-checks --reveal-state"
+            for arm in arms:
+                chooser = f"--chooser mixed --mixed-eps {arm[5:]}" if arm.startswith("mixed") else f"--chooser {arm}"
+                yield f"FK_central_{arm}_k2_c{c}_seed{s}", f"{p} {chooser}"
+
+
+LISTS = {"x1": x1, "x2": x2, "x3": x3, "x4": x4, "x6": x6, "x7": x7, "x10": x10, "x11": x11}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

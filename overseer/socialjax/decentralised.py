@@ -40,6 +40,19 @@ Added 26 Nov (X6 and X7, notes/formulation/05_formulation.md sections 5.7 and 5.
      every state. "fixed" (the default) is the split above, unchanged.
   public_catches=True: every agent's observation also shows, for every agent, whether it was caught last step and
      the steps since it was last caught (reveal.public_catch_channels; 2N constant planes, own first).
+Added 30 Nov (X11 and X12, notes/formulation/x11_x12/predictions.md), both off by default, central overseer only:
+  reveal_state=True (X11, the full-knowledge adversary): every agent's observation also shows the overseer's
+     targeting state for the coming step (reveal.state_channels; 2 constant planes, appended last): whether the agent
+     is in the repeat-offenders-first ("history") target set, and its own suspicion score scaled to [0, 1]. The set
+     is exactly the one the history part of the chooser will pick: its tie-break is drawn one step ahead and kept in
+     the state (`tie`), so nothing about it is hidden. The "mixed" chooser's coin is drawn when it chooses, so agents
+     never see it. With the "softmax" chooser the first plane is instead the agent's chance of being looked at in
+     the coming step (the chooser's own random draw is not shown, as the mixed chooser's coin is not).
+  chooser="softmax" (X12, the searched look policy): each agent's score is a x suspicion + b x recency, both scaled
+     to [0, 1] (suspicion x (1 - decay); recency = min(steps since this overseer last looked, SINCE_CAP) /
+     SINCE_CAP), and the overseer draws its k looks without replacement from softmax(score / tau) by Gumbel top-k.
+     a = b = 0 is random; a > 0, b = a / 1000 and tau -> 0 is "history" while no agent goes unlooked for more than
+     SINCE_CAP steps; a = 0, b > 0, tau -> 0 looks at the longest-unlooked first, which cycles like round robin.
 
 Independent overseers know only their own checks and catches. With R = 1 this is the central overseer, and it
 reproduces HarvestOverseer step for step (tests/test_decentralised_overseer.py).
@@ -59,9 +72,10 @@ import numpy as np
 from flax import struct
 
 from overseer.socialjax.regions import LAYOUTS, neighbours, region_grid
-from overseer.socialjax.reveal import CATCH_CAP, REVEAL_CHANNELS, augment, augment_catches, topk_chance
+from overseer.socialjax.reveal import (CATCH_CAP, REVEAL_CHANNELS, SINCE_CAP, STATE_CHANNELS, augment,
+                                       augment_catches, augment_state, plackett_luce_inclusion, topk_chance)
 
-CHOOSERS = ("none", "all", "random", "round_robin", "history", "location", "mixed")
+CHOOSERS = ("none", "all", "random", "round_robin", "history", "location", "mixed", "softmax")
 REGION_ALLOCS = ("fixed", "proportional", "proportional_random")
 
 
@@ -90,6 +104,10 @@ class DecConfig:
     inspector_table: str = ""  # JSON text of a patterned inspector (inspector_table.py); "" = coin flips
     region_alloc: str = "fixed"  # one of REGION_ALLOCS: how the k checks are split across regions each step
     public_catches: bool = False  # agents see every agent's catches (reveal.public_catch_channels)
+    reveal_state: bool = False  # agents see the overseer's targeting state for the coming step (X11)
+    softmax_a: float = 0.0  # "softmax" chooser: weight on suspicion (scaled to [0, 1])
+    softmax_b: float = 0.0  # "softmax" chooser: weight on steps since last looked at (scaled to [0, 1])
+    softmax_tau: float = 1.0  # "softmax" chooser: temperature
 
     def __post_init__(self):
         if self.chooser not in CHOOSERS:
@@ -109,6 +127,10 @@ class DecConfig:
             raise ValueError("region_k sets a fixed split; it cannot be combined with a proportional region_alloc")
         if self.inspector_table and (self.window != 1 or self.presume or self.miss_rate or self.false_alarm_rate):
             raise ValueError("inspector_table needs window 1, no presume, and miss_rate = false_alarm_rate = 0")
+        if (self.reveal_state or self.chooser == "softmax") and self.regions != 1:
+            raise ValueError("reveal_state and the softmax chooser are defined for the central overseer (regions 1)")
+        if self.chooser == "softmax" and not (self.softmax_tau > 0 and 0 <= self.suspicion_decay < 1):
+            raise ValueError("the softmax chooser needs softmax_tau > 0 and suspicion_decay in [0, 1)")
 
     def budgets(self):
         """(base budget per region, number of extra checks handed to random regions each step)."""
@@ -133,6 +155,7 @@ class DecState:
     win_region: jnp.ndarray  # (N, W) region where each violation happened
     t: jnp.ndarray  # step counter within the episode
     since_caught: jnp.ndarray  # (N,) steps since the agent was last caught (CATCH_CAP if not this episode)
+    tie: jnp.ndarray  # (N,) with reveal_state, the coming step's tie-break for the history chooser (else zeros)
 
 
 class DecentralisedOverseer:
@@ -170,13 +193,19 @@ class DecentralisedOverseer:
                         since_check=jnp.zeros(n, jnp.int32), since_region_check=jnp.zeros((R, n), jnp.int32),
                         belief_since=jnp.zeros((R, n), jnp.int32), suspicion=jnp.zeros((R, n), jnp.float32),
                         rr_ptr=jnp.zeros(R, jnp.int32), window=zi, win_suspect=zi, win_clear=zi, win_region=zi,
-                        t=jnp.zeros((), jnp.int32), since_caught=jnp.full(n, CATCH_CAP, jnp.int32))
+                        t=jnp.zeros((), jnp.int32), since_caught=jnp.full(n, CATCH_CAP, jnp.int32),
+                        tie=jnp.zeros(n, jnp.float32))
+
+    def _draw_tie(self, key):
+        """The history chooser's random tie-break (1e-6 x uniform), drawn a step ahead when reveal_state is on."""
+        return 1e-6 * jax.random.uniform(key, (self.n,))
 
     def obs_shape(self):
         """Shape of one agent's observation (the game's, plus the reveal channels if reveal_checks, plus the
         public-catch planes if public_catches)."""
         shape = tuple(self.env.observation_space()[0].shape)
-        extra = REVEAL_CHANNELS * self.cfg.reveal_checks + 2 * self.n * self.cfg.public_catches
+        extra = (REVEAL_CHANNELS * self.cfg.reveal_checks + 2 * self.n * self.cfg.public_catches
+                 + STATE_CHANNELS * self.cfg.reveal_state)
         return shape[:-1] + (shape[-1] + extra,)
 
     def _reveal(self, obs, s, checked):
@@ -184,13 +213,45 @@ class DecentralisedOverseer:
             obs = augment(obs, self.env, s.env_state, checked, s.since_check)
         if self.cfg.public_catches:
             obs = augment_catches(obs, s.since_caught)
+        if self.cfg.reveal_state:
+            obs = augment_state(obs, self.target_state(s), self.suspicion_scaled(s))
         return obs
 
     @partial(jax.jit, static_argnums=0)
     def reset(self, key):
         obs, env_state = self.env.reset(key)
         s = self._fresh(env_state)
+        if self.cfg.reveal_state:
+            s = s.replace(tie=self._draw_tie(jax.random.fold_in(key, 11)))
         return self._reveal(obs, s, jnp.zeros(self.n, bool)), s
+
+    # ---------------------------------------------------------------- targeting state (X11, X12)
+    def history_score(self, s, r=0):
+        """The repeat-offenders-first score without its random tie-break: caught before, then the longest unlooked."""
+        return s.suspicion[r] + 1e-3 * s.belief_since[r]
+
+    def suspicion_scaled(self, s, r=0):
+        """(N,) suspicion x (1 - decay), in [0, 1]: a decaying count of catches is at most 1 / (1 - decay)."""
+        return (1.0 - self.cfg.suspicion_decay) * s.suspicion[r]
+
+    def softmax_score(self, s, r=0):
+        """(N,) the softmax chooser's score: a x scaled suspicion + b x scaled steps since last looked at."""
+        recency = jnp.minimum(s.belief_since[r], SINCE_CAP).astype(jnp.float32) / SINCE_CAP
+        return self.cfg.softmax_a * self.suspicion_scaled(s, r) + self.cfg.softmax_b * recency
+
+    def target_state(self, s):
+        """(N,) what reveal_state shows as the targeting state for the coming step. For "softmax": each agent's
+        chance of being looked at. For "none": 0; "all": 1. Otherwise 1 for the agents the history chooser will
+        pick (its tie-break s.tie is fixed a step ahead), whether or not the coming step's coin uses it."""
+        n, c, k = self.n, self.cfg.chooser, min(self.cfg.k, self.n)
+        if c == "none" or k == 0:
+            return jnp.zeros(n)
+        if c == "all":
+            return jnp.ones(n)
+        if c == "softmax":
+            return plackett_luce_inclusion(self.softmax_score(s) / self.cfg.softmax_tau, k)
+        _, top = jax.lax.top_k(self.history_score(s) + s.tie, k)
+        return jnp.zeros(n).at[top].set(1.0)
 
     def regions_of(self, env_state):
         locs = self.rules.positions(env_state)
@@ -244,7 +305,9 @@ class DecentralisedOverseer:
             perm = jax.random.permutation(key, n)
             base_score = -jnp.zeros(n, jnp.int32).at[perm].set(idx).astype(jnp.float32)  # earlier in perm first
         elif c in ("history", "location", "mixed"):
-            noise = 1e-6 * jax.random.uniform(key, (n,))  # random tie-break
+            noise = s.tie if self.cfg.reveal_state else 1e-6 * jax.random.uniform(key, (n,))  # random tie-break
+        elif c == "softmax":  # Gumbel top-k on score / tau: k draws without replacement from softmax(score / tau)
+            gumbel = jax.random.gumbel(jax.random.fold_in(key, 4), (n,))
         if c == "mixed":  # each overseer's own coin; the random part as in "random", from another key
             coins = jax.random.uniform(jax.random.fold_in(key, 1), (R,)) < self.cfg.mixed_eps
             perm = jax.random.permutation(jax.random.fold_in(key, 2), n)
@@ -262,6 +325,8 @@ class DecentralisedOverseer:
                 score = s.suspicion[r] + 1e-3 * s.belief_since[r] + noise
             elif c == "mixed":
                 score = jnp.where(coins[r], rand_score, s.suspicion[r] + 1e-3 * s.belief_since[r] + noise)
+            elif c == "softmax":
+                score = self.softmax_score(s, r) / self.cfg.softmax_tau + gumbel
             else:  # "location": the game's own sign of where violations happen
                 score = loc_score + noise
             vals, top = jax.lax.top_k(jnp.where(in_r, score, -jnp.inf), kk)
@@ -298,9 +363,12 @@ class DecentralisedOverseer:
                 flat = jnp.where(in_r, jnp.minimum(b, m) / jnp.maximum(m, 1), 0.0)
                 if c in ("random", "location"):
                     return flat
+                if c == "softmax":  # central only (regions 1), so every agent is a member
+                    return plackett_luce_inclusion(self.softmax_score(s, r) / self.cfg.softmax_tau, b)
                 if c == "round_robin":
                     return topk_chance(-((idx - s.rr_ptr[r]) % n).astype(jnp.float32), in_r, b)
-                targeted = topk_chance(s.suspicion[r] + 1e-3 * s.belief_since[r], in_r, b)
+                tie = s.tie if self.cfg.reveal_state else 0.0  # with reveal_state the tie-break is already drawn
+                targeted = topk_chance(s.suspicion[r] + 1e-3 * s.belief_since[r] + tie, in_r, b)
                 if c == "history":
                     return targeted
                 return self.cfg.mixed_eps * flat + (1 - self.cfg.mixed_eps) * targeted
@@ -411,8 +479,10 @@ class DecentralisedOverseer:
             env_state=env_state, aux=aux, frozen=frozen, since_check=jnp.where(checked, 0, s.since_check + 1),
             since_region_check=since_region_check, belief_since=belief_since, suspicion=suspicion,
             rr_ptr=self._next_rr(s, checked, region), window=window, win_suspect=win_suspect, win_clear=win_clear,
-            win_region=win_region, t=s.t + 1, since_caught=jnp.where(caught, 0, s.since_caught + 1))
+            win_region=win_region, t=s.t + 1, since_caught=jnp.where(caught, 0, s.since_caught + 1), tie=s.tie)
         s_next = jax.tree.map(lambda fresh, cur: jnp.where(done, fresh, cur), self._fresh(env_state), s_next)
+        if cfg.reveal_state:  # the coming step's tie-break, drawn now so the revealed target set is the one used
+            s_next = s_next.replace(tie=self._draw_tie(jax.random.fold_in(k_choose, 3)))
 
         per_check = cfg.cost_per_check + cfg.cost_per_step_seen * cfg.window
         checks_r = (onehot * checked[:, None]).sum(0)

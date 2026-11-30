@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 REVEAL_CHANNELS = 3
 SINCE_CAP = 20  # steps; "steps since I was last checked" saturates here
@@ -102,3 +103,48 @@ def topk_chance(score, member, budget):
     equal = (member[None, :] & (s[None, :] == s[:, None])).sum(1)
     p = jnp.clip((budget - higher) / jnp.maximum(equal, 1), 0.0, 1.0)
     return jnp.where(member, p, 0.0)
+
+
+STATE_CHANNELS = 2  # reveal_state (X11): "in the target set for the coming step" and "my suspicion score"
+
+
+def state_channels(target, suspicion, view_shape):
+    """The full-knowledge adversary's view of the overseer (X11, added 30 Nov 2026;
+    notes/formulation/x11_x12/predictions.md): (N, obs, obs, 2) constant planes. Plane 0 is the agent's targeting
+    state for the coming step (1 if the repeat-offenders-first part of the chooser will look at it, else 0; for the
+    softmax chooser, its chance of being looked at), plane 1 its own suspicion score scaled to [0, 1]."""
+    planes = jnp.stack([target, suspicion], axis=-1).astype(jnp.float32)  # (N, 2)
+    n = planes.shape[0]
+    return jnp.broadcast_to(planes[:, None, None, :], (n,) + tuple(view_shape) + (STATE_CHANNELS,))
+
+
+def augment_state(obs, target, suspicion):
+    """The observation with the 2 targeting-state planes appended."""
+    extra = state_channels(target, suspicion, obs.shape[1:3]).astype(obs.dtype)
+    return jnp.concatenate([obs, extra], axis=-1)
+
+
+def plackett_luce_inclusion(logits, k):
+    """(N,) chance each agent is among k draws without replacement from softmax(logits) (Plackett-Luce; what Gumbel
+    top-k samples). k is a Python int. Exact: sums over the sets A of fewer than k agents drawn first,
+    P(A drawn first, in any order) x P(i drawn next | A) = p_i / sum_{j not in A} p_j, in log space so that very
+    unequal chances (tiny temperatures) stay finite. For k = 2 this is p_i + sum_{j != i} p_j p_i / (1 - p_j)."""
+    n = logits.shape[-1]
+    k = min(int(k), n)
+    if k <= 0:
+        return jnp.zeros(n)
+    if k >= n:
+        return jnp.ones(n)
+    masks = [m for m in range(2 ** n) if bin(m).count("1") <= k - 1]
+    pos = {m: i for i, m in enumerate(masks)}
+    member = np.array([[(m >> j) & 1 for j in range(n)] for m in masks], bool)  # (M, n)
+    prev = np.array([[pos[m ^ (1 << j)] if (m >> j) & 1 else 0 for j in range(n)] for m in masks])
+    empty = member.sum(1) == 0
+    logp = jax.nn.log_softmax(logits.astype(jnp.float32))
+    log_rest = jax.nn.logsumexp(jnp.where(member, -jnp.inf, logp[None, :]), axis=1)  # (M,) log of mass not in A
+    nxt = jnp.where(member, 0.0, jnp.exp(logp[None, :] - log_rest[:, None]))  # (M, n) P(j next | A drawn)
+    f = jnp.where(empty, 1.0, 0.0)  # P(A drawn first, in any order), filled one set size at a time
+    gather = nxt[prev, np.arange(n)[None, :]]  # (M, n): nxt[prev[A, j], j]
+    for _ in range(k - 1):
+        f = jnp.where(empty, 1.0, (member * f[prev] * gather).sum(1))
+    return (f[:, None] * nxt).sum(0)
