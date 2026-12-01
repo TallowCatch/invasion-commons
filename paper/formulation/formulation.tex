@@ -1,0 +1,147 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\let\olditemize\itemize\renewcommand{\itemize}{\olditemize\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newcommand{\Ho}{\mathcal{H}}
+
+\title{\vspace{-1.5cm}Budgeted Oversight Games}
+\author{Ameer Firas}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.2cm}
+
+\section{The game}
+
+An overseer must keep $N$ self-interested learning agents from destroying a shared resource. Each step it can inspect only $k$ agents, its judge makes mistakes, and it can only sanction what it catches. We model this as an extension of AI-Control Games \cite{griffin2024} from one untrusted model to many learners in a sequential social dilemma.
+
+\begin{definition}[Budgeted Oversight Game]
+A Budgeted Oversight Game is an $(N{+}1)$-player partially observable Markov game
+$G=\langle S, S_\perp, \{A^i\}, A^O, \{\Omega^i\}, \Omega^O, P, \{r^i\}, v, J, F, H\rangle$:
+\begin{itemize}
+  \item $S$: states; $S_\perp\subseteq S$: \emph{collapse states}, where the commons is lost.
+  \item $A^i$: agent $i$'s actions; $r^i$: its reward, the resource it gathers minus sanctions received.
+  \item $v_{i,t}\in\{0,1\}$: the \emph{rule}; whether agent $i$ violated at step $t$, a function of its last $W$ steps.
+  \item $A^O$: the overseer's action each step, a \emph{look} $(K_t,w)$: a set $K_t$ of at most $k$ agents and a window of $w$ past steps read for each.
+  \item $J$: the \emph{judge}, which turns a looked-at window into a verdict. It misses a violation in situation $s$ with probability $\alpha(s)$ and flags a legal action with probability $\beta(s)$.
+  \item $F$: the sanction per "violation" verdict.
+  \item $\Omega^i$: agent $i$'s observation. In the \emph{ordinary} mode it carries nothing about the overseer's looks; in the \emph{adversarial} mode it also shows when $i$ was last looked at; in the \emph{full-knowledge} mode it also shows the overseer's targeting state (whether $i$ is targeted next, and its suspicion score).
+  \item $\Omega^O$: the overseer sees only what its looks return. $P$: transitions. $H$: horizon.
+\end{itemize}
+\end{definition}
+
+The \emph{capability class} of an overseer is $\kappa=(k,w,J,F)$. Each look costs $c_0+c_1w$ (tokens, for an LLM judge).
+
+\textbf{Timing.} The overseer commits to a look policy $\pi^O$; the agents then learn in the game it induces (a Stackelberg--Markov game \cite{gasztowtt2024}). Their outcome $\pi^*(\pi^O)$ is the converged policy of independent PPO (IPPO).
+
+\textbf{Objectives.} For mode $m\in\{\text{ord},\text{adv}\}$ and the agents' outcome $\pi^*_m(\pi^O)$:
+\[
+\mathrm{Safety}_m=\mathbb{E}\Big[\tfrac1H\textstyle\sum_{t\le H}\mathbb{1}[S_t\notin S_\perp]\Big],\quad
+\mathrm{Welfare}_m=\mathbb{E}\Big[\textstyle\sum_{t,i} r^i_{\mathrm{env},t}\Big],\quad
+\mathrm{Cost}=\mathbb{E}\Big[\textstyle\sum_t\sum_{i\in K_t}(c_0+c_1w)\Big],
+\]
+the share of steps the commons is not collapsed, the resource gathered (sanctions not deducted), and the price of the looks. Both modes are measured; the adversarial mode is the worst case. A policy is in \emph{oversight equilibrium} within $\kappa$ if no other policy in $\kappa$ has higher $\mathrm{Safety}_{\text{adv}}$ and higher $\mathrm{Welfare}_{\text{ord}}$ at no higher cost.
+
+\begin{definition}[Realised sanction, capability gap]
+Let $p_i(s)$ be the probability, given $i$'s information, that $i$ is looked at. The \emph{realised sanction} on a violation in situation $s$ is
+\[
+\rho_i(s)=p_i(s)\,\bigl(1-\alpha(s)\bigr)\,F .
+\]
+Let $\Ho$ be the \emph{harmful situations} (a violation there removes resource that cannot recover) and $\rho_\Ho=\rho$ on $\Ho$. The \emph{capability gap} of $\pi^O$ is $\Delta=\mathrm{Welfare}_{\text{ordinary}}-\mathrm{Welfare}_{\text{adversarial}}$.
+\end{definition}
+
+\section{Results}
+
+Testbeds: SocialJax Harvest and Clean Up, $N=7$ (and 14) IPPO agents, $10^8$ steps, 3--5 seeds. Each prediction was written before its runs; Figure~\ref{fig:results} shows the outcomes; Appendix~A has learning curves.
+
+\begin{proposition}[Threshold]\label{p:threshold}
+A myopic agent violates in $s$ iff its gain exceeds $\rho_i(s)$. Under random looks $p_i=k/N$, so $k$, $N$, $\alpha$ and $F$ matter only through $\rho$, and there is a threshold $\rho^*$ below which the commons collapses.
+\end{proposition}
+\emph{Evidence.} The commons collapses at $\rho\le0.91$ and survives at $\rho\ge0.97$, so $\rho^*\in(0.91,0.97]$. Doubling $N$ and $k$ together leaves the outcome per agent unchanged. At equal $\rho$, violations converge, but rare large sanctions ($k=1$) cost about 30 apples of welfare against many small ones ($k=7$), also at $3\times10^8$ steps (Fig.~\ref{fig:results}f).
+
+\begin{proposition}[Visible looks must be random]\label{p:random}
+In the adversarial mode, if the looks are a deterministic function of what agents observe, a best-responding agent meets $\rho=0$ for every $F$. If a share $\varepsilon$ of looks is uniformly random, then $\rho\ge\varepsilon(k/N)(1-\alpha)F$. For $\varepsilon=1$ the capability gap is zero.
+\end{proposition}
+\emph{Evidence.} Predictable looks fall to the no-overseer level at $F=1,2,4$ alike (Fig.~\ref{fig:results}b). Random looks: $\Delta=-15$ apples ($p=0.18$). The bound is sufficient but loose: $\varepsilon=0.5$ suffices at $F=1$ and $\varepsilon=0.3$ at $F=2$ (Fig.~\ref{fig:results}a), because agents see their own looks but not the overseer's targeting state. Figure~\ref{fig:frontier} places every tested policy by ordinary welfare and worst-case welfare over all adversaries: ordinary welfare differs by less than the seed range (454--487 apples), while worst-case welfare ranges from the no-overseer level to 480. The frontier is $\varepsilon=0.9$ (worst case 480), then $\varepsilon=0.7$ and $0.3$, which gain about 10 ordinary apples at a cost of about 170 worst-case apples; random looks are within noise of $\varepsilon=0.9$. \emph{Full-knowledge adversary} (agents also see the overseer's targeting state, as Griffin et al.\ assume of the red team): $\varepsilon=0.5$ at $F=1$ falls from 495 apples to 72 and $\varepsilon=0.3$ at $F=2$ from 512 to 75, while random looks lose nothing (481 vs 469, $p=0.45$; dashed lines in Fig.~\ref{fig:results}a). The prediction that the floor becomes tight failed at $\varepsilon=0.7$ and $0.9$ ($F=1$), which survive or partly survive: learners dodge the targeted looks only when they are a large share, and at $\varepsilon=0.9$ they are caught as often as under random looks. At $\varepsilon=0.7$ two of three runs were still improving at $10^8$ steps (Fig.~\ref{fig:curves}), so its partial survival is an upper bound on the damage. A post-hoc reading of the realised sanction is in Fig.~\ref{fig:posthoc}. \emph{Public catches} (agents see who was sanctioned, looks hidden) do the same through communication: repeat offenders first falls from 481 apples to 220 ($p=0.018$), random is unchanged (439 vs 454, $p=0.57$).
+
+\begin{proposition}[Judge capability]\label{p:judge}
+Agents violate wherever $\rho(s)<\rho^*$. The commons survives iff $(k/N)(1-\alpha_\Ho)F\ge\rho^*$, where $\alpha_\Ho$ is the miss rate on harmful situations. Two judges with equal $\alpha_\Ho$ give equal safety whatever their size or average accuracy. With a per-step budget $B$ and cost $c_J$ per look, the judge needing least budget maximises $(1-\alpha_\Ho)/c_J$.
+\end{proposition}
+\emph{Evidence.} Qwen2.5 judges of 3B, 7B, 14B, 32B and 72B parameters and gpt-oss-20B variants all land on the side predicted from $\alpha_\Ho$ (7 of 7 determined cells; Fig.~\ref{fig:results}c). The 14B, 32B and 72B ($\alpha_\Ho=0.09$--$0.12$, average miss rate about $0.5$) survive at $F=2$ with 289--326 apples, so five times the compute per token of the 14B buys nothing; the 7B ($\alpha_\Ho=0.29$) needs twice the sanction of a judge with $\alpha_\Ho\le0.09$; the 3B never protects. Learners place 57--81\% of violations where the judge misses most.
+
+\begin{proposition}[Window]
+If $v$ depends on $W$ past steps and $w<W$, the judge cannot separate violators from compliers: $\alpha=1$ ($\rho=0$), or, if it presumes guilt, $\alpha=0$ with false alarms $\beta(w)>0$.
+\end{proposition}
+\emph{Evidence.} Clean Up ($W=100$): $w=50$ proves nothing (no better than no overseer); $w=150$ protects partly; presumed guilt protects most, at 35 wrongful sanctions a game.
+
+\begin{proposition}[Local pass, global fail]
+An overseer that sanctions only rule violations can at best make every agent comply, and compliant agents choose among compliant behaviours by their own rewards. So $\mathrm{Safety}\le\max\{\mathrm{Safety}(\pi):\pi$ compliant and a best response$\}$. If compliance does not imply safety, no capability class suffices.
+\end{proposition}
+\emph{Evidence.} Harvest: every permanent loss involves a violation. Clean Up: agents that never break the rule lose the orchard in 62\% of games. With all 7 agents looked at every step, learners comply by not eating and stop cleaning, and the orchard dies. A rule whose compliance requires enough cleaning ($W=25$) keeps it alive in every seed (Fig.~\ref{fig:results}d).
+
+\begin{proposition}[Several overseers]
+With $M$ regional overseers, region $m$ holding $N_m(t)$ agents and $k_m$ looks, $\rho_m(t)=(k_m/N_m(t))(1-\alpha)F$. Equal budgets under-watch crowded regions; budgets in proportion to headcount restore $p_i=k/N$.
+\end{proposition}
+\emph{Evidence.} Four regions: equal budgets 76 apples, headcount budgets 472, one central overseer 454 (Fig.~\ref{fig:results}e).
+
+\textbf{Cost.} With a perfect judge, looks per step barely matter at a fixed sanction level $c=kF/N$: $c$ sets the outcome (Fig.~\ref{fig:cost}a), so the cheapest protection is few looks with a large sanction, at the welfare price of Proposition~\ref{p:threshold}. With LLM judges every check costs 720--800 tokens whatever the model, so compute scales with model size; the 14B judge is the smallest that protects at $c=2$, and the 72B does no better (Fig.~\ref{fig:cost}b).
+
+\textbf{Limits and next steps.}
+\begin{itemize}
+  \item \emph{The overseer does not optimise.} Oversight equilibrium is defined but not computed; we compare a tested family of fixed policies. Next: search the look policy against learning agents (Section~\ref{s:next}, running).
+  \item \emph{The adversary is still limited.} Agents may know the overseer's state, but none coordinates with others or disguises a violation from the judge. The judge is a fixed table of error rates, not a live model that can be manipulated. Next: collusion and judge manipulation.
+  \item \emph{$\rho^*$ is measured, not derived.} The model's myopic agent sets no value for $\rho^*$ and has no term for the welfare cost of sanction variance.
+  \item \emph{The overseer can only sanction, after the act.} Clean Up needs a positive act (cleaning) that sanctions cannot create; BazaarBench harm occurs before any check. Next: rewards or required acts, observing the commons itself ($g$), and a block-before-execution response.
+  \item \emph{Generality and power.} Two games on one engine; BazaarBench is written as an instance but not run live. Newer arms have 3 seeds (smallest exact $p=0.10$).
+\end{itemize}
+
+\section{Next: an optimised overseer}\label{s:next}
+\textbf{Optimised overseer.} A look policy that scores each agent from its suspicion and time since last look, and samples $k$ agents from a softmax with temperature $\tau$. The family contains random ($\tau\to\infty$), repeat offenders and round robin ($\tau\to0$). Its parameters are searched by the cross-entropy method in an outer loop, with agents retrained for each candidate (the Stackelberg timing above). Predicted: hidden looks $\Rightarrow$ a targeted optimum; visible looks $\Rightarrow$ near-random; full knowledge $\Rightarrow$ random. The optimised policy's capability gap is no larger than random's. Running on CREATE (5 generations of 8 candidates per mode, then 27 validation runs).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_results_gg.pdf}
+\caption{Outcomes at the end of training (markers or bars: mean over runs; error bars: range over runs; open circles: single runs). (a) Apples eaten against the share of random looks; diamonds and dashed lines: agents also know the targeting state. (b) Predictable looks that agents can see, at three sanction sizes. (c) Share of time the orchard is alive against the sanction a harmful violation meets, for every judge; shaded: the threshold band. (d) Clean Up survival. (e) Regional overseers. (f) Equal $\rho$, different spread.}
+\label{fig:results}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{fig_frontier_gg.pdf}
+\caption{The oversight frontier (Harvest, $k=2$, $F=1$). Each column is one look policy at its ordinary welfare (agents cannot see the looks); markers are its welfare against each adversary tested. Black line: policies that no other beats on both ordinary and worst-case welfare. Bars: range over 3--5 seeds. $\varepsilon=0.3$ was not run against the full-knowledge adversary, so its worst case is optimistic.}
+\label{fig:frontier}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_cost_gg.pdf}
+\caption{(a) Perfect judge, random looks: apples against looks per step at three sanction levels. (b) Qwen2.5 judges at $k=1$: share of time the orchard is alive against judge size.}
+\label{fig:cost}
+\end{figure}
+
+\appendix
+\section{Learning curves and a post-hoc reading}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_curves_gg.pdf}
+\caption{Learning curves, Harvest, $k=2$, $F=1$, $10^8$ steps. Thin lines: single runs; thick: mean; running mean over 9 PPO updates. (a, b) Agents know the targeting state, by share of random looks $\varepsilon$; at $\varepsilon=0.7$ two runs are still improving at the end. (c, d) Public catches.}
+\label{fig:curves}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{fig_posthoc_gg.pdf}
+\caption{Post hoc, full-knowledge arms: survival against the sanction violators actually met, $F$ times the share of violations caught relative to random looks ($2/7$). Every arm sorts about one threshold (dies at $\le0.62$, partial at $0.80$, survives at $\ge1.00$), near the band measured with LLM judges. The x-axis is produced by the same behaviour it describes, so this is a reading, not a test.}
+\label{fig:posthoc}
+\end{figure}
+
+\begin{thebibliography}{9}\small
+\bibitem{griffin2024} C.~Griffin, B.~Shlegeris, A.~Abate. Games for AI Control: Models of Safety Evaluations of AI Deployment Protocols. \emph{ICML TiFA Workshop}, 2024.
+\bibitem{gasztowtt2024} H.~Gasztowtt et al. Large Legislative Models: Towards Efficient AI Policymaking in Economic Simulations. arXiv, 2024.
+\end{thebibliography}
+\end{document}
