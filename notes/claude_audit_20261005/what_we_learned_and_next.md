@@ -1,5 +1,15 @@
 # What we have learned, and what should come next
 
+## Update 21, 1 December 2026: formulation experiments, judge capability, full-knowledge adversary, public catches
+
+- **Formulation experiments** (F35; 29 Nov): ρ* ∈ (0.91, 0.97]; spread costs welfare at equal ρ; full enforcement kills Clean Up; regional budgets must follow headcount.
+- **Judge capability** (F36): 3B–72B Qwen judges land where their harmful-case miss rate predicts (7 of 7); 14B is enough, 72B adds nothing.
+- **Full-knowledge adversary** (F37; X11): defeats ε ≤ 0.5; random loses nothing. The tight-floor prediction failed at ε = 0.7 and 0.9.
+- **Public catches** (F38; X7): predictable looks become dodgeable through shared sanctions; random immune.
+- **Write-up:** `paper/formulation/formulation.tex` (4 pages) and both figures updated.
+- **Running:** X12, the optimised overseer (CEM on CREATE, several days).
+- **Costs:** no Ollama tokens (the 72B judge ran on CREATE).
+
 ## Update 20, 26 November 2026: 14-agent Harvest; all Phase 3 runs done
 
 - **H1 across scale** (F34): with 14 agents and k = 4 (same ρ as 7 agents, k = 2), outcomes per agent match the 7-agent runs.

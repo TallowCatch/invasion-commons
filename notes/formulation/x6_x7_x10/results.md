@@ -34,4 +34,28 @@ caveats in `../x10_strict_rule/bots.md`.
 
 ## Results
 
-Pending.
+X6 and X10 results are in `../phase4_results.md` (29 Nov). X7 is below.
+
+### X7: public catches (1 Dec 2026; rerun job 38979176 on large GPUs after running out of memory)
+
+Prediction (`../05_formulation.md` §5.8, 26 Nov): making catches public turns the ordinary mode into an adversarial
+one for predictable looks, but not for random ones. Falsifier: random changes, or repeat offenders first does not.
+
+| arm (k = 2, c = 1, looks hidden) | apples eaten (seeds) | alive | violations | share caught |
+|---|---|---|---|---|
+| repeat offenders first, catches hidden | 481 (470, 465, 487, 474, 508) | 1.00 | 28.0 | 0.29 |
+| repeat offenders first, **catches public** | **220** (181, 262, 216) | **0.21** | 42.8 | **0.09** |
+| random, catches hidden | 454 (441, 466, 473, 450, 439) | 1.00 | 40.0 | 0.29 |
+| random, catches public | 439 (455, 471, 392) | 1.00 | 42.7 | 0.29 |
+
+**Held, both halves.**
+- Repeat offenders first loses 261 apples when catches are public (p = 0.018, 3 seeds against 5, the smallest
+  possible: 1 of the 56 splits). The share caught falls from 0.29 to 0.09: agents
+  read the public catches to work out who the overseer will look at, and violate when it is someone else.
+- Random loses nothing (439 vs 454, p = 0.57). Catches carry no information about future random looks.
+
+**Reading.** Communication between agents is a channel by which the ordinary mode becomes adversarial. Shared
+information about sanctions reveals a targeting state just as `--reveal-state` does (X11). The partial collapse
+(alive 21%, not 0) fits a partial reveal: agents see who was caught, not each suspicion score. Random looks are
+immune, as Proposition 2 says. This answers the 13 Oct question on contagion: in this model, contagion through
+information happens only when the look policy is predictable.

@@ -80,7 +80,7 @@ def main():
     # (c) cost in compute: LLM judges
     ax = axs[2]
     judges = [("3B", 3.1, "X5_qwen3b_coin", 720), ("7B", 7.6, "X5_qwen7b_table", 778),
-              ("14B", 14.7, "X5_qwen14b_table", 775), ("32B", 32.5, "X5_qwen32b_table", 769)]
+              ("14B", 14.7, "X5_qwen14b_table", 775), ("32B", 32.5, "X5_qwen32b_table", 769), ("72B", 72.7, "X5_qwen72b_table", 797)]
     for c, col, mk, dx in (("1.0", BLUE, "o", 0.95), ("2.0", ORANGE, "D", 1.05)):
         xs_, vs = [], []
         for name, size, pat, tok in judges:
@@ -92,7 +92,7 @@ def main():
         summary.setdefault("c", {})[c] = [a.tolist() for a in vs]
     ax.set_xscale("log")
     ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-    ax.set_xticks([3.1, 7.6, 14.7, 32.5], ["3B", "7B", "14B", "32B"])
+    ax.set_xticks([3.1, 7.6, 14.7, 32.5, 72.7], ["3B", "7B", "14B", "32B", "72B"])
     ax.set_ylim(-0.08, 1.15)
     ax.set_xlabel("Qwen2.5 judge size (log scale)", fontsize=8, color=INK2)
     ax.legend(fontsize=7, frameon=False, loc="center left")

@@ -64,8 +64,9 @@ Predictions were written in `05_formulation.md` (26 Nov) before any of these run
 - The H3b effect at k = 1 is **no longer significant**: seeds 4 and 5 overlap. It holds at k = 7 (p = 0.008). F30 is downgraded to "holds at k = 7; at k = 1 within noise".
 - Everything large is now at p = 0.008, the smallest possible with 5 seeds against 5.
 
-## Still to come
+## Since then (1 Dec)
 
-- **X5:** the capability curve. Predictions were committed on 29 Nov before the runs (`x5_capability/predictions.md`). The 14B and 32B judges have the same miss rate on harmful violations (0.09) at twice the size apart, so Corollary 5.8 predicts the same outcome.
-- **X7:** public catches.
-- Then the final write-up of `05_formulation.md` with these results in place of the predictions.
+- **X5** (with the 72B): 7 of 7 determined cells on the predicted side; `x5_capability/results.md`.
+- **X7:** public catches hurt repeat offenders first (481 → 220 apples), not random; `x6_x7_x10/results.md`.
+- **X11:** full-knowledge adversary; tight-floor prediction falsified at ε = 0.7 and 0.9, the rest as predicted; `x11_x12/results.md`.
+- The write-up is `paper/formulation/formulation.tex`.

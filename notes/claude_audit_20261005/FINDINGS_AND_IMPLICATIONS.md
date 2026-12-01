@@ -429,6 +429,28 @@ Started 14 October 2026.
 - **Caveats.** Same game at twice the size, not a second game. H7's direct test (headcount-proportional budgets) is not run.
 - **Evidence.** `results/create_pull/DL_*`.
 
+## F35. Formulation experiments: the threshold is narrow, sanction spread costs welfare, full enforcement can kill a public-good commons, and regional budgets must follow headcount [verified; 122 runs, 3–5 seeds, 29 Nov]
+
+- **Found** (`notes/formulation/phase4_results.md`): ρ* ∈ (0.91, 0.97]. At equal ρ and 3e8 steps, k = 1 and k = 7 give the same violations but k = 1 eats 31 fewer apples. Clean Up with all 7 agents looked at every step: agents stop eating and stop cleaning, and the orchard dies; a rule requiring cleaning every 25 steps keeps it alive in 3 of 3. Four regional overseers with headcount budgets: 472 apples (central 454, equal budgets 76).
+- **What it means.** ρ sets the violation regime; how the sanction is spread sets welfare above it. Sanctions can remove a harmful act but cannot create a needed one.
+- **Caveats.** X3's prediction that the spread gap closes with training was half falsified.
+
+## F36. A judge's size matters only through its miss rate on harmful violations [verified; 30 runs, 3 seeds, 30 Nov–1 Dec]
+
+- **Found** (`notes/formulation/x5_capability/results.md`): Qwen2.5 3B, 7B, 14B, 32B and 72B judges; 7 of 7 determined cells on the side predicted from α_𝓗 before the runs. 14B, 32B and 72B (α_𝓗 0.09–0.12) die at c = 1 and survive at c = 2 (289–326 apples). The 3B never protects.
+- **What it means.** Answers Yali's "can a smaller overseer keep agents in check": yes, if its harmful-case miss rate is low. Above 14B, five times the compute buys nothing here.
+
+## F37. Agents that know the overseer's targeting state defeat partly random looks, but not fully random ones [verified direction; 24 runs, 3 seeds, 1 Dec]
+
+- **Found** (`notes/formulation/x11_x12/results.md`): ε = 0.5 at c = 1 falls from 495 apples (looks visible only) to 72; ε = 0.3 at c = 2 from 512 to 75; random looks 481 vs 469 (p = 0.45). ε = 0.7 at c = 1 partly survives (alive 57%), ε = 0.9 survives.
+- **Prediction status.** The tight-floor prediction (ε* = ρ*/c) is **falsified as stated**: 2 of 6 determined arms on the wrong side. Learners dodge the targeted looks only when they are a large share; at ε = 0.9 they are caught as often as under random looks.
+- **What it means.** Proposition 2's floor is a valid worst-case bound; learned agents approach it only for large targeted shares. Random looks are the only policy with no capability gap against every adversary tested. A post-hoc reading (c × share caught relative to random) sorts all arms about one threshold in (0.80, 1.00].
+
+## F38. Public catches let agents dodge predictable looks; random looks are immune [verified; 6 runs + 10 baselines, 1 Dec]
+
+- **Found** (`notes/formulation/x6_x7_x10/results.md`): with catches public and looks hidden, repeat offenders first falls from 481 apples to 220 (share caught 0.29 → 0.09, p = 0.018); random 454 vs 439 (p = 0.57).
+- **What it means.** Communication between agents turns the ordinary mode into an adversarial one for predictable policies (13 Oct contagion question). In this model, contagion through information needs a predictable look policy.
+
 ---
 
 *Index entry:* this file is referenced from `what_we_learned_and_next.md` and from Ameer's Claude memory.

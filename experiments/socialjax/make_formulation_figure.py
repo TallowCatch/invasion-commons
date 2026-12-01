@@ -84,15 +84,29 @@ def main():
     errpoint(ax, eps1, vh, GREY, "s", "looks hidden, F = 1", line=True)
     errpoint(ax, eps1, v1, BLUE, "o", "looks visible, F = 1", line=True)
     errpoint(ax, np.array(eps2) + 0.012, v2, ORANGE, "D", "looks visible, F = 2", line=True)
+    epsf1, epsf2 = [0, 0.5, 0.7, 0.9, 1.0], [0.3, 0.5, 0.7]
+    pf1 = ["FK_central_history_k2_c1.0", "FK_central_mixed0.5_k2_c1.0", "FK_central_mixed0.7_k2_c1.0",
+           "FK_central_mixed0.9_k2_c1.0", "FK_central_random_k2_c1.0"]
+    pf2 = ["FK_central_mixed0.3_k2_c2.0", "FK_central_mixed0.5_k2_c2.0", "FK_central_mixed0.7_k2_c2.0"]
+    vf1, vf2 = ([runs(p + "_seed*") for p in ps] for ps in (pf1, pf2))
+    for x, v, col, lab in ((np.array(epsf1) - 0.012, vf1, BLUE, "know targeting, F = 1"),
+                           (np.array(epsf2) + 0.024, vf2, ORANGE, "know targeting, F = 2")):
+        m = np.array([mrange(a) for a in v])
+        ax.errorbar(x, m[:, 0], yerr=m[:, 1:].T, fmt="o", mfc="#fcfcfb", mec=col, color=col, ms=5, ls=(0, (3, 2)),
+                    lw=1.3, elinewidth=1, capsize=0, label=lab)
     ax.axhline(NONE_HARVEST, color=INK2, lw=1, ls=(0, (4, 3)))
-    ax.text(1.0, NONE_HARVEST + 12, "no overseer", fontsize=7.5, color=INK2, ha="right")
+    ax.text(0.04, NONE_HARVEST - 30, "no overseer", fontsize=7, color=INK2, ha="left")
     ax.set_xlabel("share of looks that are random, ε", fontsize=8.5, color=INK2)
-    ax.set_ylim(0, 580)
-    ax.legend(fontsize=7.5, frameon=False, loc="center right")
+    ax.set_ylim(0, 740)
+    ax.set_yticks([0, 100, 200, 300, 400, 500])
+    ax.legend(fontsize=6.3, frameon=False, loc="upper center", ncol=2, handlelength=2.2, columnspacing=1.0,
+              bbox_to_anchor=(0.5, 1.02))
     style(ax, "(a) Visible looks must be random", "apples eaten per episode")
     summary["a"] = {"eps_visible_F1": dict(zip(map(str, eps1), [v.tolist() for v in v1])),
                     "eps_visible_F2": dict(zip(map(str, eps2), [v.tolist() for v in v2])),
-                    "eps_hidden_F1": dict(zip(map(str, eps1), [v.tolist() for v in vh]))}
+                    "eps_hidden_F1": dict(zip(map(str, eps1), [v.tolist() for v in vh])),
+                    "eps_full_knowledge_F1": dict(zip(map(str, epsf1), [v.tolist() for v in vf1])),
+                    "eps_full_knowledge_F2": dict(zip(map(str, epsf2), [v.tolist() for v in vf2]))}
 
     # (b) a bigger sanction does not rescue predictable looks
     ax = axs[0, 1]
@@ -111,7 +125,7 @@ def main():
     pred = {p["judge"] if "judge" in p else k: p for k, p in json.load(open("notes/formulation/x5_capability/predictions.json")).items()} \
         if isinstance(json.load(open("notes/formulation/x5_capability/predictions.json")), dict) else {}
     pts = []  # (rho_H, alive runs, label, colour, marker)
-    a_h = {"3b": 0.848, "7b": 0.285, "14b": 0.088, "32b": 0.085}
+    a_h = {"3b": 0.848, "7b": 0.285, "14b": 0.088, "32b": 0.085, "72b": 0.117}
     for size, ah in a_h.items():
         arm = "coin" if size == "3b" else "table"
         for c in (1.0, 2.0):
@@ -124,13 +138,13 @@ def main():
         pts.append((float(c), runs(f"B_random_k1_c{c}_seed*", "orchard_alive"), "perfect", AQUA, "s"))
     ax.axvspan(0.91, 0.97, color="#ecebe7", zorder=0)
     ax.text(0.94, 1.08, "ρ* band", fontsize=7, color=INK2, ha="center")
-    for fam, col, mk in (("Qwen 2.5 judges (3B–32B)", BLUE, "o"), ("gpt-oss-20B variants", ORANGE, "D"),
+    for fam, col, mk in (("Qwen 2.5 judges (3B–72B)", BLUE, "o"), ("gpt-oss-20B variants", ORANGE, "D"),
                          ("perfect judge", AQUA, "s")):
         sel = [p for p in pts if p[3] == col]
         errpoint(ax, [p[0] for p in sel], [p[1] for p in sel], col, mk, fam)
     notes = {("Qwen 3B", 0.15): ("3B", (0, 8)), ("Qwen 7B", 0.72): ("7B", (-4, -14)),
              ("inverted", 0.56): ("inverted", (-16, -14)), ("gpt-oss coin", 0.79): ("coin flip", (-16, 8)),
-             ("Qwen 14B", 0.91): ("14B, 32B", (7, 4))}
+             ("Qwen 14B", 0.91): ("14B–72B", (7, 4))}
     for r, v, lab, col, mk in pts:
         for (nl, nr), (txt, off) in notes.items():
             if lab == nl and abs(r - nr) < 0.02:

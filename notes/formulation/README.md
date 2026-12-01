@@ -16,6 +16,11 @@ The work to define the overseer properly before running more experiments. Starte
 | `04_feedback_evidence_next.md` | every piece of supervisor feedback against what we have; evidence grades (3 seeds = p floor 0.10); optimised overseer; WP1–WP5; devil's advocate; decisions | draft 1 (26 Nov), awaiting Ameer's four decisions |
 | `05_formulation.md` | **draft 2 of the formulation**: Budgeted Oversight Games, written in the structure of Griffin et al. 2024; propositions 5.1–5.12 each with a prediction written before its runs; experiments X1–X10 | draft 2 (26 Nov); results pending |
 | `03_hypotheses.md` | hypotheses H1–H9 with predictions, falsifiers, evidence and needs; every experiment mapped (keep, drop, gap, redesign) | draft 1, awaiting Ameer's four decisions |
+| `phase4_results.md` | X1–X4, X6, X10 predicted vs observed, 5-seed evidence table | done (29 Nov) |
+| `x5_capability/results.md` | judge capability curve, Qwen2.5 3B–72B | done (72B added 1 Dec) |
+| `x6_x7_x10/results.md` | regional budgets, public catches (X7), stricter Clean Up rule | done (X7 added 1 Dec) |
+| `x11_x12/` | full-knowledge adversary (X11, done 1 Dec; tight-floor prediction falsified at ε = 0.7, 0.9) and CEM-optimised overseer (X12, running); predictions, deviations, results | X11 done, X12 running |
+| `../../paper/formulation/formulation.tex` | the LaTeX formulation (4 pages, 2 figures) | updated 1 Dec |
 
 The writing style for all of these is in the `formulation-explainer` skill (`~/.claude/skills/formulation-explainer/SKILL.md`).
 

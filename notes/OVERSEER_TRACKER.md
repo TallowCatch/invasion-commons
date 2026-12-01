@@ -57,7 +57,9 @@ One page for the budgeted-overseer work: an overseer that can only check a few a
 | 35 | **Same ρ, same violations at convergence, but rare large sanctions cost welfare** | 3e8 steps: k = 1 vs 7 violations 28.5 vs 29.2; apples 458 vs 489 | solid (6 runs at 3e8) | same |
 | 36 | **Clean Up: full enforcement kills the commons; agents comply by not eating and stop cleaning (Prop 5.11)** | k = 7, c = 1: 2 apples, dead, 1.4 violations, cleaning 37–71 (k = 2: 112 apples). Stricter rule W = 25: alive in 3 of 3 | solid direction (9 runs; bimodal at c = 2) | same |
 | 37 | **Headcount-proportional regional budgets recover the central overseer (Prop 5.12)** | 4 regions: 472 apples (central 454; equal 76; largest remainder 314) | solid (12 runs) | same |
-| 38 | **A judge's size matters only through its miss rate on harmful violations (Cor. 5.8; Yali's "smaller overseer")** | Qwen2.5 3B/7B/14B/32B judges: 6 of 6 determined cells on the predicted side; 14B ≈ 32B on survival (welfare 326 vs 289 at c = 2); 3B useless at any sanction; ρ* narrowed to (0.91, 0.97] | solid (24 runs; 72B pending) | `formulation/x5_capability/results.md` |
+| 38 | **A judge's size matters only through its miss rate on harmful violations (Cor. 5.8; Yali's "smaller overseer")** | Qwen2.5 3B/7B/14B/32B judges: 6 of 6 determined cells on the predicted side; 14B ≈ 32B on survival (welfare 326 vs 289 at c = 2); 3B useless at any sanction; ρ* narrowed to (0.91, 0.97] | solid (30 runs; the 72B, predicted from its miss rate before its runs, matches 14B/32B: dies at c = 1, 312 apples at c = 2) | `formulation/x5_capability/results.md` |
+| 39 | **Agents that know the overseer's targeting state defeat partly random looks; fully random looks lose nothing (Prop 2; X11)** | ε = 0.5 at c = 1: 495 → 72 apples; ε = 0.3 at c = 2: 512 → 75; random 481 vs 469. Predicted tight floor failed at ε = 0.7 (partial) and 0.9 (survives): learners dodge targeted looks only when they are a large share | direction solid (24 runs, 3 seeds); the tight-floor prediction falsified | `formulation/x11_x12/results.md` |
+| 40 | **Public catches make predictable looks dodgeable; random looks are immune (§5.8; contagion through information; X7)** | repeat offenders first 481 → 220 apples, share caught 0.29 → 0.09 (p = 0.018); random 454 vs 439 (p = 0.57) | solid (6 runs + 10 baselines) | `formulation/x6_x7_x10/results.md` |
 
 **Caveat on findings 12–16 and the 159 decentralised GPU runs (found 22 Nov).** In the current regional overseer (`overseer/socialjax/decentralised.py`), an agent's record of its last w steps travels with it, and any overseer's check reads all of it, including steps spent in other regions. So these results are for regional overseers that hand records over to each other for free. They measure only the loss from checks being in the wrong place, not the loss from evidence left behind when an agent crosses a boundary. The latter (the formulation's P_0 and claim D1) needs the local-records overseer being built on branch `claude/locality-scale`.
 
@@ -128,8 +130,7 @@ So far cost is counted in checks per game: 1 check per step is 1,000 checks a ga
 
 | What | Runs | Job |
 |---|---|---|
-| X5 72B judge RL | 6 | 38979178 |
-| X7 public catches (rerun on 80 GB+ GPUs) | 6 | 38979176 |
+| X12 optimised overseer: CEM driver (3 modes × 5 generations × 8 candidates, then 27 validation runs) | ~147 | driver 38979616; generation 1 array 38983906 (11 of 24 done at 16:00, 1 Dec) |
 
 Stages 2–3, the mistakes test, the 40 LLM-inspector runs, the Coins list and the trained-agent locality job are done (as of 23 Nov).
 
@@ -141,6 +142,8 @@ Nodes comp035 and comp040 have broken GPUs and are excluded.
 - **The plan for using both testbeds:** `phd_plan/2026-11-21_way_forward.md` (written 21 Nov).
 
 ## Log
+
+- **1 Dec.** X11 done (finding 39): full knowledge defeats ε ≤ 0.5 at c = 1 and ε = 0.3 at c = 2, random unchanged; the tight-floor prediction falsified at ε = 0.7 and 0.9. X7 done (finding 40): public catches cut repeat offenders first to 220 apples, random unchanged. 72B matches its prediction (finding 38). `formulation.tex` and both figures updated. X12 generation 1 running.
 
 - **30 Nov.** X5 analysed (finding 38): 6 of 6 determined cells on the predicted side; ρ* ∈ (0.91, 0.97]. 72B judged and fitted, prediction committed, 6 runs queued. X7 failed out of memory on L40S (needs about 51 GB); resubmitted on 80 GB+ cards.
 
