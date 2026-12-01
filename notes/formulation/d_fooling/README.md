@@ -22,6 +22,7 @@ sbatch --export=ALL,MODEL=qwen2.5-32b,$COMMON --job-name=d_judge --time=10:00:00
 sbatch --export=ALL,MODEL=qwen2.5-72b,$COMMON --job-name=d_judge --time=12:00:00 --constraint="h200|b200|a100_80g|h100" scripts/create/x5_judge_ollama.sbatch
 ```
 
+Submitted 1 Dec 2026 (commit 762c945): 14B job 38996877, 32B 38996878, 72B 38996879.
 Logs: `/scratch/users/k26108758/x5_judge/logs/<jobid>.out`. Outputs resume, so a pre-empted job can simply be
 resubmitted with the same line.
 
