@@ -144,6 +144,8 @@ Nodes comp035 and comp040 have broken GPUs and are excluded.
 
 ## Log
 
+- **1 Dec (oracle bots).** Plan B: oracle bots match the prediction in 11 of 11 arms. The worst case is real; learners fall short of it (F39, `fig_oracle_gg.pdf`). Next: D (a judge agents can fool).
+
 - **1 Dec (plan).** Direction decided after a devil's-advocate review: reframe around four AI-specific findings; add oracle-dodger bots, X12, a judge agents can fool, then LLM agents (Willis CPR). Plan: `formulation/06_direction_plan.md`.
 
 - **1 Dec (later).** Figures rebuilt after a devil's-advocate review: oversight frontier (ordinary vs worst-case welfare; ggplot), learning-curve appendix, post-hoc panel moved to the appendix. Curves show ε = 0.7 under full knowledge still improving at 1e8 steps.

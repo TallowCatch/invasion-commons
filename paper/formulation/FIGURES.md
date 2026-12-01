@@ -16,6 +16,9 @@ Rscript paper/formulation/fig_curves.R
 Rscript paper/formulation/fig_adversaries.R
 .venv-socialjax/bin/python -m experiments.socialjax.export_blindspot_data
 Rscript paper/formulation/fig_blindspot.R
+.venv-socialjax/bin/python -m experiments.socialjax.run_oracle_bots --out results/runs/socialjax_oracle_bots
+cp results/runs/socialjax_oracle_bots/episodes.csv paper/formulation/fig_oracle_episodes.csv
+Rscript paper/formulation/fig_oracle.R
 ```
 
 The exports read `results/create_pull/<run>/metrics.npz` (pulled from CREATE). Every value is the mean over the last
@@ -29,6 +32,7 @@ The exports read `results/create_pull/<run>/metrics.npz` (pulled from CREATE). E
 | 4, learning curves (appendix) | `fig_curves_gg.pdf` | `fig_curves.R` | `fig_curves_data.csv` |
 | 5, post-hoc sanction (appendix) | `fig_posthoc_gg.pdf` | `fig_adversaries.R` | `fig_adversaries_data.csv` |
 | not yet in the tex (finding 1 figure for the reframe, plan A): blind spots | `fig_blindspot_gg.pdf` | `fig_blindspot.R` | `fig_blindspot_judges.csv`, `fig_blindspot_runs.csv` |
+| not yet in the tex (finding 2, plan A): oracle bots vs learners | `fig_oracle_gg.pdf` | `fig_oracle.R` | `fig_oracle_episodes.csv`, `fig_adversaries_data.csv` |
 | not in the tex: X11 + X7 summary for slides | `fig_adversaries_gg.pdf` | `fig_adversaries.R` | `fig_adversaries_data.csv` |
 
 The older matplotlib versions (`fig_results.pdf`, `fig_cost.pdf`, from `experiments/socialjax/make_formulation_figure*.py`)

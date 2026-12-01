@@ -451,6 +451,12 @@ Started 14 October 2026.
 - **Found** (`notes/formulation/x6_x7_x10/results.md`): with catches public and looks hidden, repeat offenders first falls from 481 apples to 220 (share caught 0.29 → 0.09, p = 0.018); random 454 vs 439 (p = 0.57).
 - **What it means.** Communication between agents turns the ordinary mode into an adversarial one for predictable policies (13 Oct contagion question). In this model, contagion through information needs a predictable look policy.
 
+## F39. The worst case is real: perfect best-responding bots destroy the orchard where learners keep it [verified; 11 arms × 20 episodes, 1 Dec]
+
+- **Found:** oracle bots (dodgers with full knowledge) collapse the orchard at every ε < 1 at c = 1 and at ε ≤ 0.3 at c = 2, exactly as predicted. They violate only when unwatched (chance of a look at violation = ε·2/7). Learners with the same knowledge keep the orchard at ε = 0.7 (57%) and 0.9 (100%), c = 1.
+- **What it means:** Proposition 2's floor is attainable. The gap seen in X11 is learned agents falling short of the worst case that AI-control analysis assumes.
+- **Evidence:** `notes/formulation/x11_x12/results.md`, `results/runs/socialjax_oracle_bots/`.
+
 ---
 
 *Index entry:* this file is referenced from `what_we_learned_and_next.md` and from Ameer's Claude memory.

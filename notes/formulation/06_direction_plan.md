@@ -29,7 +29,7 @@ sanity checks:
 | | Work | Status (update here) |
 |---|---|---|
 | A | Reframe the paper around the four findings | to do |
-| B | Firm up the four findings | 51 runs queued (38996461/2/3); oracle bots to build |
+| B | Firm up the four findings | **oracle bots done (1 Dec): 11 of 11 arms as predicted; worst case real, learners fall short**; 51 runs queued (38996461/2/3) |
 | C | Optimised overseer (X12) | running (CEM driver 38979616) |
 | D | A judge agents can fool | to design and build |
 | E | LLM agents (Willis et al. commons) | after D |
@@ -139,8 +139,8 @@ sanity checks:
   - Learners in the same arms survive. Then the worst case is real and the gap belongs to learning.
 - **Falsified if** the oracle bots keep the orchard alive at ε = 0.9.
 - **Steps:**
-  - [ ] write the oracle bots (on the existing bot framework);
-  - [ ] run them;
+  - [x] write the oracle bots (on the existing bot framework);
+  - [x] run them (1 Dec: 11 of 11 arms as predicted; `fig_oracle_gg.pdf`);
   - [ ] analyse the queued runs;
   - [ ] update `x11_x12/results.md` and the figures (`paper/formulation/FIGURES.md`).
 - **Done when** finding 2 says, with evidence, whether the gap is about learning.

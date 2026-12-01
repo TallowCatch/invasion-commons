@@ -62,6 +62,24 @@ noise of ε = 0.9.
   at c = 2. It is not a prediction of where learners collapse at c = 1.
 - Practical rule: against an adversary that may know the protocol, use ε ≥ ρ*/c. That held in every arm here.
 
+## Oracle bots: the worst case is real (1 Dec 2026)
+
+- **What:** `experiments/socialjax/run_oracle_bots.py`; figure `paper/formulation/fig_oracle_gg.pdf`.
+  - Seven `dodger` bots with full knowledge; 20 episodes per arm.
+  - Each bot breaks the rule exactly when its chance of a look makes the expected fine smaller than the apple it gains.
+- **Prediction:** committed in `../06_direction_plan.md` before running.
+- **Result: all 11 arms as predicted, every episode the same way.**
+  - c = 1: the orchard dies at ε = 0, 0.3, 0.5, 0.7, 0.9 and survives with random looks.
+  - c = 2: ε = 0 and 0.3 die; ε = 0.5, 0.7 and random survive.
+- **The bots dodged exactly as designed.** At c = 1, the chance of a look at the moment of a violation was ε·2/7: 0.086,
+  0.143, 0.200, 0.257. So they broke the rule only when they were not on the suspect list.
+- **Against the learners (X11):** at c = 1, ε = 0.7 and 0.9, the learners kept the orchard alive (57% and 100%) where
+  the oracle bots destroyed it. At c = 2 the two agree.
+- **What it means:**
+  - Proposition 2's floor is attainable: a perfect best responder reaches it.
+  - The X11 gap belongs to learning, not to a loose bound.
+  - Learned agents fall short of the worst case that AI-control analysis assumes. That is finding 2 of the plan.
+
 ## X12: optimised overseer (running)
 
 - The CEM driver (job 38979616) started on 1 Dec 00:37 UTC. It runs the three modes in parallel, 8 candidates each.
