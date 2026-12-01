@@ -21,6 +21,7 @@ The work to define the overseer properly before running more experiments. Starte
 | `x6_x7_x10/results.md` | regional budgets, public catches (X7), stricter Clean Up rule | done (X7 added 1 Dec) |
 | `x11_x12/` | full-knowledge adversary (X11, done 1 Dec; tight-floor prediction falsified at ε = 0.7, 0.9) and CEM-optimised overseer (X12, running); predictions, deviations, results | X11 done, X12 running |
 | `../../paper/formulation/formulation.tex` | the LaTeX formulation (4 pages, 2 figures) | updated 1 Dec |
+| `06_direction_plan.md` | what must be done after X11/X12: reframe around four AI-specific findings; oracle bots; X12; a judge agents can fool; LLM agents | plan (1 Dec) |
 
 The writing style for all of these is in the `formulation-explainer` skill (`~/.claude/skills/formulation-explainer/SKILL.md`).
 

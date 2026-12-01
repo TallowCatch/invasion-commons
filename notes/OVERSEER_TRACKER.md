@@ -143,6 +143,8 @@ Nodes comp035 and comp040 have broken GPUs and are excluded.
 
 ## Log
 
+- **1 Dec (plan).** Direction decided after a devil's-advocate review: reframe around four AI-specific findings; add oracle-dodger bots, X12, a judge agents can fool, then LLM agents (Willis CPR). Plan: `formulation/06_direction_plan.md`.
+
 - **1 Dec (later).** Figures rebuilt after a devil's-advocate review: oversight frontier (ordinary vs worst-case welfare; ggplot), learning-curve appendix, post-hoc panel moved to the appendix. Curves show ε = 0.7 under full knowledge still improving at 1e8 steps.
 
 - **1 Dec.** X11 done (finding 39): full knowledge defeats ε ≤ 0.5 at c = 1 and ε = 0.3 at c = 2, random unchanged; the tight-floor prediction falsified at ε = 0.7 and 0.9. X7 done (finding 40): public catches cut repeat offenders first to 220 apples, random unchanged. 72B matches its prediction (finding 38). `formulation.tex` and both figures updated. X12 generation 1 running.
