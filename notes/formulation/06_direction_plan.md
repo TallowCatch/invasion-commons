@@ -34,6 +34,75 @@ sanity checks:
 | D | A judge agents can fool | to design and build |
 | E | LLM agents (Willis et al. commons) | after D |
 
+## Exactly what we will do (deliverables, 1 Dec)
+
+**Finding 1: blind spots**
+- Experiment: done (X5 Qwen 3B–72B, gpt-oss real / coin / inverted). No new runs.
+- Diagram 1: blind-spot heatmaps, judge misses → where agents violate → outcome (`fig_blindspot_gg.pdf`, done).
+- Diagram 2: one line across all 9 judges. x = harmful-case miss rate, y = share of violations that are harmful, plus survival.
+- Literature: Greenblatt et al. 2023 (attacks aim at monitor weaknesses); Engels et al. (capability on a common axis).
+
+**Finding 2: worst case vs learned agents**
+- Experiment: oracle bots = the existing `dodger` bot with full knowledge (`reveal_state`). It sees its exact chance of
+  a look and cheats when the expected fine is below the apple it gains.
+- Experiment: the 51 queued runs (ε = 0.7 and 0.9 to 10 runs; others to 5; ε = 0.7 at 3e8 steps).
+- Diagram: ε sweep with three curves (oracle bots, learners, predicted ε* line); the gap is the finding.
+- Literature: Griffin et al. 2024 (worst-case red team; safety vs usefulness frontier).
+
+**Finding 3: communication**
+- Experiment: X7 + queued runs; repeated with chatting LLM agents in E.
+- Diagram: 2×2 interaction plot, catches private/public × predictable/random.
+- Literature: Vinitsky et al. 2023 (public sanction logs); Willis et al. 2025.
+
+**Finding 4: rules vs safety**
+- Experiment: done (Clean Up X4, X10, compliant bots).
+- Diagram: one dot per run, x = rule compliance, y = orchard survival.
+- Literature: Leibo et al. 2017; Perolat et al. 2017 (sustainability metric).
+
+**C: optimised overseer (X12)**
+- Experiment: running; final check at 5 runs per cell.
+- Diagram 1: frontier with the optimised policies added.
+- Diagram 2: search convergence, (a, b, temperature) per round, one line per adversary.
+- Literature: Griffin et al. 2024 (searched protocol parameters).
+
+**D: judge agents can fool (RL)**
+- Experiment: a learned cover action; Qwen 14B/32B/72B asked about plain and covered situations; an audit arm; about 40 runs.
+- Diagram 1: cover rate over training.
+- Diagram 2: survival vs the covered harmful miss rate.
+- Diagram 3: fooled rate vs judge size.
+- Literature: Greenblatt et al. 2023 (untrusted monitoring); Baker et al. 2025 on hiding from monitors (verify before citing).
+
+**E: LLM agents, with a truly live judge**
+- Experiment: Willis et al. commons with the budgeted overseer, open models on CREATE, about 20 games per arm. LLM agents
+  write text the LLM judge reads live, so they can really try to deceive it.
+- Diagram: the four finding diagrams redrawn for LLM agents next to RL; judge catch rate vs deception attempts.
+- Literature: Willis et al. 2025.
+
+**E2: BazaarBench (with Yali's group)**
+- Experiment: live overseer with a token budget (1 vs 10 units), delist or freeze.
+- Diagram 1: catch rate vs token budget (offline: 6–8% vs 49–62%).
+- Diagram 2: trader behaviour over days, with and without the overseer.
+- Literature: the BazaarBench paper.
+
+**Order:** oracle bots → D → X12 results as they land → E (Willis) → BazaarBench.
+
+### Prediction committed before the oracle-bot runs (1 Dec)
+
+- **Setup:** dodger bots with full knowledge (`reveal_checks` + `reveal_state`), 7 of them, central mixed chooser,
+  k = 2. Fine per catch: P = 3.5 apples at c = 1, 7 at c = 2.
+- **How the bot decides:** it cheats when its chance of a look is below 0.999/P.
+  - Not on the suspect list: chance = ε·2/7.
+  - On it: chance = ε·2/7 + (1 − ε).
+- **c = 1** (threshold 0.2854): the bot cheats whenever it is not on the list, at every ε < 1.
+  - **Predicted:** the orchard dies at ε = 0, 0.5, 0.7, 0.9 and survives at ε = 1.
+  - Random (2/7 = 0.2857) is a knife-edge just above the threshold.
+- **c = 2** (threshold 0.1427): ε·2/7 = 0.086 at ε = 0.3, so the bot cheats; 0.1429 at ε = 0.5 (knife-edge, complies);
+  0.2 at ε = 0.7, complies.
+  - **Predicted:** ε = 0.3 dies; ε = 0.5 and 0.7 survive.
+- **Against the learners** (X11: c = 1, ε = 0.7 partial, ε = 0.9 survives): if the bots collapse ε = 0.7 and 0.9, the
+  worst case is real and the gap belongs to learning.
+- **Falsified if** the bots keep the orchard alive at ε = 0.9 (c = 1).
+
 ## A. Reframe the paper (no runs)
 
 - **Goal:** the paper reads as the four findings, not as a re-derivation of deterrence.
