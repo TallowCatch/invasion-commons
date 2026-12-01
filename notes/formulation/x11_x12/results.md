@@ -43,6 +43,18 @@ set for the next step, and their own suspicion. Only the per-step coin of the mi
 - **This reading is post hoc.** Share caught is endogenous: violators choose when to violate. It is consistent with
   Proposition 1's threshold acting on the realised sanction, not a test of it.
 
+**Learning curves (added 1 Dec, `paper/formulation/fig_curves_gg.pdf`).** At ε = 0.7 (c = 1) two of three runs
+were still improving at 1e8 steps: orchard alive 0.40 → 0.52 and 0.11 → 0.20 from the second-last to the last 10%
+of training (apples 222 → 243, 223 → 250). So its partial survival is not converged and is drifting towards survival,
+which strengthens the reading below. ε = 0.9, random and the public-catch arms are flat over the last 20%. Next:
+ε = 0.7 at 3e8 steps or more seeds.
+
+**Frontier (`paper/formulation/fig_frontier_gg.pdf`).** Ordinary welfare (looks hidden) differs by less than the seed
+range across all policies (454–487). Worst-case welfare over the adversaries tested separates them: ε = 0.9 480,
+random 439 (its worst case is public catches), ε = 0.7 308, ε = 0.3 297 (full knowledge not run, so optimistic),
+round robin 69, ε = 0.5 72, repeat offenders first 69. Non-dominated: ε = 0.9, ε = 0.7, ε = 0.3; random is within
+noise of ε = 0.9.
+
 **Change to the formulation.**
 - Proposition 2's floor ρ ≥ ε(k/N)(1 − α)F is the right bound against a full-knowledge best responder. Learned agents
   approach it only when the targeted share is large (here 1 − ε ≥ 0.5).

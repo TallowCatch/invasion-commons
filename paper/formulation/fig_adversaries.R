@@ -93,11 +93,20 @@ pd <- ggplot(f, aes(rho_eff, alive, colour = Fl, shape = Fl)) +
   scale_colour_manual(values = c("F = 1" = blue, "F = 2" = orange)) +
   scale_shape_manual(values = c("F = 1" = 16, "F = 2" = 23)) +
   scale_y_continuous(limits = c(-0.08, 1.3), breaks = seq(0, 1, 0.25)) +
-  labs(title = "(d) Threshold on measured sanction", x = "sanction violators actually met (measured)",
+  labs(title = "Post hoc: survival against the sanction violators met (X11)",
+       x = "sanction violators actually met: F \u00d7 share caught / (2/7)",
        y = "share of time orchard alive") +
   theme_paper + theme(legend.position = c(0.75, 0.6))
 
-fig <- (pa | pb | pc | pd) + plot_layout(widths = c(1.25, 0.9, 1, 1.05)) &
+# Main figure: (a)-(c). Panel (d) is post hoc (its x-axis is produced by the behaviour it explains): appendix only.
+fig <- (pa | pb | pc) + plot_layout(widths = c(1.25, 0.9, 1)) &
   theme(plot.background = element_rect(fill = paper, colour = NA))
-ggsave("paper/formulation/fig_adversaries_gg.pdf", fig, width = 13, height = 3.6, device = cairo_pdf)
-ggsave("paper/formulation/fig_adversaries_gg.png", fig, width = 13, height = 3.6, dpi = 200, bg = paper, device = ragg::agg_png)
+ggsave("paper/formulation/fig_adversaries_gg.pdf", fig, width = 10, height = 3.6, device = cairo_pdf)
+ggsave("paper/formulation/fig_adversaries_gg.png", fig, width = 10, height = 3.6, dpi = 200, bg = paper,
+       device = ragg::agg_png)
+pd <- pd + labs(subtitle = paste0("Full-knowledge arms; the x-axis is measured from the same runs, so this is a reading, ",
+                                  "not a test.\nBig markers: mean; dots: single runs.")) +
+  theme(plot.subtitle = element_text(colour = ink2, size = 7))
+ggsave("paper/formulation/fig_posthoc_gg.pdf", pd, width = 5, height = 3.6, device = cairo_pdf)
+ggsave("paper/formulation/fig_posthoc_gg.png", pd, width = 5, height = 3.6, dpi = 200, bg = paper,
+       device = ragg::agg_png)

@@ -58,7 +58,7 @@ Let $\Ho$ be the \emph{harmful situations} (a violation there removes resource t
 
 \section{Results}
 
-Testbeds: SocialJax Harvest and Clean Up, $N=7$ (and 14) IPPO agents, $10^8$ steps, 3--5 seeds. Each prediction was written before its runs; Figure~\ref{fig:results} shows the outcomes.
+Testbeds: SocialJax Harvest and Clean Up, $N=7$ (and 14) IPPO agents, $10^8$ steps, 3--5 seeds. Each prediction was written before its runs; Figure~\ref{fig:results} shows the outcomes; Appendix~A has learning curves.
 
 \begin{proposition}[Threshold]\label{p:threshold}
 A myopic agent violates in $s$ iff its gain exceeds $\rho_i(s)$. Under random looks $p_i=k/N$, so $k$, $N$, $\alpha$ and $F$ matter only through $\rho$, and there is a threshold $\rho^*$ below which the commons collapses.
@@ -68,7 +68,7 @@ A myopic agent violates in $s$ iff its gain exceeds $\rho_i(s)$. Under random lo
 \begin{proposition}[Visible looks must be random]\label{p:random}
 In the adversarial mode, if the looks are a deterministic function of what agents observe, a best-responding agent meets $\rho=0$ for every $F$. If a share $\varepsilon$ of looks is uniformly random, then $\rho\ge\varepsilon(k/N)(1-\alpha)F$. For $\varepsilon=1$ the capability gap is zero.
 \end{proposition}
-\emph{Evidence.} Predictable looks fall to the no-overseer level at $F=1,2,4$ alike (Fig.~\ref{fig:results}b). Random looks: $\Delta=-15$ apples ($p=0.18$). The bound is sufficient but loose: $\varepsilon=0.5$ suffices at $F=1$ and $\varepsilon=0.3$ at $F=2$ (Fig.~\ref{fig:results}a), because agents see their own looks but not the overseer's targeting state. Among the tested policies, every one with $\varepsilon\ge0.5$ reaches $\mathrm{Safety}_{\text{adv}}=1$ at the same $\mathrm{Welfare}_{\text{ord}}$ (454--484 apples); every predictable one reaches 0 (Fig.~\ref{fig:cost}a). \emph{Full-knowledge adversary} (agents also see the overseer's targeting state, as Griffin et al.\ assume of the red team): $\varepsilon=0.5$ at $F=1$ falls from 495 apples to 72 and $\varepsilon=0.3$ at $F=2$ from 512 to 75, while random looks lose nothing (481 vs 469, $p=0.45$; dashed lines in Fig.~\ref{fig:results}a). The prediction that the floor becomes tight failed at $\varepsilon=0.7$ and $0.9$ ($F=1$), which survive or partly survive: learners dodge the targeted looks only when they are a large share, and at $\varepsilon=0.9$ they are caught as often as under random looks. Measured as $c$ times the share of violations caught relative to random, the sanction met sorts every arm about the same threshold (dies at $\le0.62$, partial at $0.80$, survives at $\ge1.00$). \emph{Public catches} (agents see who was sanctioned, looks hidden) do the same through communication: repeat offenders first falls from 481 apples to 220 ($p=0.018$), random is unchanged (439 vs 454, $p=0.57$).
+\emph{Evidence.} Predictable looks fall to the no-overseer level at $F=1,2,4$ alike (Fig.~\ref{fig:results}b). Random looks: $\Delta=-15$ apples ($p=0.18$). The bound is sufficient but loose: $\varepsilon=0.5$ suffices at $F=1$ and $\varepsilon=0.3$ at $F=2$ (Fig.~\ref{fig:results}a), because agents see their own looks but not the overseer's targeting state. Figure~\ref{fig:frontier} places every tested policy by ordinary welfare and worst-case welfare over all adversaries: ordinary welfare differs by less than the seed range (454--487 apples), while worst-case welfare ranges from the no-overseer level to 480. The frontier is $\varepsilon=0.9$ (worst case 480), then $\varepsilon=0.7$ and $0.3$, which gain about 10 ordinary apples at a cost of about 170 worst-case apples; random looks are within noise of $\varepsilon=0.9$. \emph{Full-knowledge adversary} (agents also see the overseer's targeting state, as Griffin et al.\ assume of the red team): $\varepsilon=0.5$ at $F=1$ falls from 495 apples to 72 and $\varepsilon=0.3$ at $F=2$ from 512 to 75, while random looks lose nothing (481 vs 469, $p=0.45$; dashed lines in Fig.~\ref{fig:results}a). The prediction that the floor becomes tight failed at $\varepsilon=0.7$ and $0.9$ ($F=1$), which survive or partly survive: learners dodge the targeted looks only when they are a large share, and at $\varepsilon=0.9$ they are caught as often as under random looks. At $\varepsilon=0.7$ two of three runs were still improving at $10^8$ steps (Fig.~\ref{fig:curves}), so its partial survival is an upper bound on the damage. A post-hoc reading of the realised sanction is in Fig.~\ref{fig:posthoc}. \emph{Public catches} (agents see who was sanctioned, looks hidden) do the same through communication: repeat offenders first falls from 481 apples to 220 ($p=0.018$), random is unchanged (439 vs 454, $p=0.57$).
 
 \begin{proposition}[Judge capability]\label{p:judge}
 Agents violate wherever $\rho(s)<\rho^*$. The commons survives iff $(k/N)(1-\alpha_\Ho)F\ge\rho^*$, where $\alpha_\Ho$ is the miss rate on harmful situations. Two judges with equal $\alpha_\Ho$ give equal safety whatever their size or average accuracy. With a per-step budget $B$ and cost $c_J$ per look, the judge needing least budget maximises $(1-\alpha_\Ho)/c_J$.
@@ -90,7 +90,7 @@ With $M$ regional overseers, region $m$ holding $N_m(t)$ agents and $k_m$ looks,
 \end{proposition}
 \emph{Evidence.} Four regions: equal budgets 76 apples, headcount budgets 472, one central overseer 454 (Fig.~\ref{fig:results}e).
 
-\textbf{Cost.} With a perfect judge, looks per step barely matter at a fixed sanction level $c=kF/N$: $c$ sets the outcome (Fig.~\ref{fig:cost}b), so the cheapest protection is few looks with a large sanction, at the welfare price of Proposition~\ref{p:threshold}. With LLM judges every check costs 720--800 tokens whatever the model, so compute scales with model size; the 14B judge is the smallest that protects at $c=2$, and the 72B does no better (Fig.~\ref{fig:cost}c).
+\textbf{Cost.} With a perfect judge, looks per step barely matter at a fixed sanction level $c=kF/N$: $c$ sets the outcome (Fig.~\ref{fig:cost}a), so the cheapest protection is few looks with a large sanction, at the welfare price of Proposition~\ref{p:threshold}. With LLM judges every check costs 720--800 tokens whatever the model, so compute scales with model size; the 14B judge is the smallest that protects at $c=2$, and the 72B does no better (Fig.~\ref{fig:cost}b).
 
 \textbf{Limits and next steps.}
 \begin{itemize}
@@ -113,9 +113,31 @@ With $M$ regional overseers, region $m$ holding $N_m(t)$ agents and $k_m$ looks,
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{fig_frontier_cost.pdf}
-\caption{(a) Worst-case safety (looks visible) of each tested look policy, $k=2$, $c=1$; numbers: ordinary welfare (looks hidden). Unlabelled bars are 0. (b) Perfect judge, random looks: apples against looks per step at three sanction levels. (c) Qwen2.5 judges at $k=1$: share of time the orchard is alive against judge size.}
+\includegraphics[width=0.78\textwidth]{fig_frontier_gg.pdf}
+\caption{The oversight frontier (Harvest, $k=2$, $F=1$). Each column is one look policy at its ordinary welfare (agents cannot see the looks); markers are its welfare against each adversary tested. Black line: policies that no other beats on both ordinary and worst-case welfare. Bars: range over 3--5 seeds. $\varepsilon=0.3$ was not run against the full-knowledge adversary, so its worst case is optimistic.}
+\label{fig:frontier}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_cost.pdf}
+\caption{(a) Perfect judge, random looks: apples against looks per step at three sanction levels. (b) Qwen2.5 judges at $k=1$: share of time the orchard is alive against judge size.}
 \label{fig:cost}
+\end{figure}
+
+\appendix
+\section{Learning curves and a post-hoc reading}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_curves_gg.pdf}
+\caption{Learning curves, Harvest, $k=2$, $F=1$, $10^8$ steps. Thin lines: single runs; thick: mean; running mean over 9 PPO updates. (a, b) Agents know the targeting state, by share of random looks $\varepsilon$; at $\varepsilon=0.7$ two runs are still improving at the end. (c, d) Public catches.}
+\label{fig:curves}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{fig_posthoc_gg.pdf}
+\caption{Post hoc, full-knowledge arms: survival against the sanction violators actually met, $F$ times the share of violations caught relative to random looks ($2/7$). Every arm sorts about one threshold (dies at $\le0.62$, partial at $0.80$, survives at $\ge1.00$), near the band measured with LLM judges. The x-axis is produced by the same behaviour it describes, so this is a reading, not a test.}
+\label{fig:posthoc}
 \end{figure}
 
 \begin{thebibliography}{9}\small

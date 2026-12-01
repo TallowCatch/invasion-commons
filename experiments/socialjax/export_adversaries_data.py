@@ -10,12 +10,23 @@ from __future__ import annotations
 
 import csv
 import glob
+import json
 import os
 
 import numpy as np
 
 PULL = "results/create_pull"
 OUT = "paper/formulation/fig_adversaries_data.csv"
+OUT_CURVES = "paper/formulation/fig_curves_data.csv"
+# Learning curves for the appendix: (label, arm). Harvest, k = 2, F = 1.
+CURVES = [("full knowledge, eps = 0 (repeat offenders)", "FK_central_history_k2_c1.0"),
+          ("full knowledge, eps = 0.5", "FK_central_mixed0.5_k2_c1.0"),
+          ("full knowledge, eps = 0.7", "FK_central_mixed0.7_k2_c1.0"),
+          ("full knowledge, eps = 0.9", "FK_central_mixed0.9_k2_c1.0"),
+          ("full knowledge, random", "FK_central_random_k2_c1.0"),
+          ("public catches, repeat offenders", "PC_central_history_k2_c1.0"),
+          ("public catches, random", "PC_central_random_k2_c1.0"),
+          ("hidden, repeat offenders", "D_history_k2_c1.0")]
 
 
 def tail(x):
@@ -57,12 +68,31 @@ def main():
                           ("random", "B_random", "PC_central_random")):
         data += rows(f"{hid}_k2_c1.0", panel="catches", mode="catches private", F=1, eps="", policy=pol)
         data += rows(f"{pub}_k2_c1.0", panel="catches", mode="catches public", F=1, eps="", policy=pol)
+    # round robin (only hidden and visible exist; a deterministic policy, so full knowledge adds nothing to dodge)
+    data += rows("OS_central_roundrobin_k2_c1.0", panel="eps", mode="hidden", F=1, eps="rr", policy="round robin")
+    data += rows("WS_central_roundrobin_k2_c1.0", panel="eps", mode="visible", F=1, eps="rr", policy="round robin")
     keys = ["panel", "arm", "mode", "F", "eps", "policy", "seed", "apples", "alive", "caught", "rho_eff"]
     with open(OUT, "w", newline="") as fh:
         w = csv.DictWriter(fh, keys)
         w.writeheader()
         w.writerows({k: r[k] for k in keys} for r in data)
     print(f"{len(data)} runs -> {OUT}")
+    with open(OUT_CURVES, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["label", "arm", "seed", "steps", "apples", "alive"])
+        n = 0
+        for label, arm in CURVES:
+            for p in sorted(glob.glob(os.path.join(PULL, arm + "_seed*", "metrics.npz"))):
+                m = np.load(p)
+                seed = int(p.split("_seed")[-1].split("/")[0])
+                cfg = os.path.join(os.path.dirname(p), "config.json")
+                total = json.load(open(cfg))["total_steps"] if os.path.exists(cfg) else 1e8  # older runs: all 1e8
+                u = len(m["apples_eaten"])
+                for i in range(u):
+                    w.writerow([label, arm, seed, (i + 1) * total / u, float(m["apples_eaten"][i]),
+                                float(m["orchard_alive"][i])])
+                n += 1
+    print(f"{n} curves -> {OUT_CURVES}")
 
 
 if __name__ == "__main__":
