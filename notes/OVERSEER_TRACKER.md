@@ -138,6 +138,7 @@ Nodes comp035 and comp040 have broken GPUs and are excluded.
 
 ## Next
 
+- **The plan is `formulation/06_direction_plan.md` (A–E, status board). Read it first.**
 - **BazaarBench offline test:** done 21 Nov (findings 17–19; merged 22 Nov). Next there: a cheap open-model judge for real miss and false-alarm rates, and a tested model that acts on more of its plans.
 - **The plan for using both testbeds:** `phd_plan/2026-11-21_way_forward.md` (written 21 Nov).
 
