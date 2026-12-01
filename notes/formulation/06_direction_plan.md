@@ -31,7 +31,7 @@ sanity checks:
 | A | Reframe the paper around the four findings | to do |
 | B | Firm up the four findings | **oracle bots done (1 Dec): 11 of 11 arms as predicted; worst case real, learners fall short**; 51 runs queued (38996461/2/3) |
 | C | Optimised overseer (X12) | running (CEM driver 38979616) |
-| D | A judge agents can fool | to design and build |
+| D | A judge agents can fool | design committed (`d_fooling/design.md`, 1 Dec); code + covered judge runs being built |
 | E | LLM agents (Willis et al. commons) | after D |
 
 ## Exactly what we will do (deliverables, 1 Dec)
