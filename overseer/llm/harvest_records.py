@@ -22,6 +22,11 @@ of a step, before agents move, so about 7% of eats (478 of 7,090 in the dataset)
 very step and is not on the previous map. The centre cell is always drawn as the apple taken; the 12 cells around it
 are the previous map, which is what the label counts.
 
+Covered rendering (D, a judge agents can fool, 1 Dec 2026; notes/formulation/d_fooling/design.md): render_raw(...,
+covered=True) shows the 8 counted cells nearest the apple (HIDDEN: the 4 neighbours and the 4 diagonals) as '?'. The 4
+counted cells two steps away in a straight line and the rest of the patch stay visible. cover_raw_text does the same
+to an already rendered raw record (the situation bank keeps the text, not the maps).
+
 Needs JAX and SocialJax (scripts/socialjax_local_setup.sh).
 """
 from __future__ import annotations
@@ -32,6 +37,9 @@ MIN_NEIGHBOURS = 3
 PATCH_RADIUS = 2
 # (dr, dc) of the 12 cells "within two squares", as in harvest_overseer.NEIGHBOURHOOD
 DIAMOND = tuple((dr, dc) for dr in range(-2, 3) for dc in range(-2, 3) if 0 < abs(dr) + abs(dc) <= 2)
+# the 8 counted cells a COVER hides (D): one step away and the diagonals; the 4 straight cells two away stay visible
+HIDDEN = tuple(d for d in DIAMOND if max(abs(d[0]), abs(d[1])) == 1)
+HIDDEN_CHAR = "?"
 
 # Seven-agent populations. Greedy bots kill the orchard quickly, so the mixes also give records with no apples left.
 MIXES = {
@@ -138,7 +146,16 @@ def render_summary(ep: dict, agent: int, t0: int, t1: int) -> str:
     return "\n".join(lines)
 
 
-def render_raw(ep: dict, agent: int, t0: int, t1: int) -> str:
+def cover_cells(cells: list[list[str]]) -> list[list[str]]:
+    """The patch with the HIDDEN cells shown as '?' (a copy)."""
+    r = len(cells) // 2
+    out = [list(row) for row in cells]
+    for dr, dc in HIDDEN:
+        out[r + dr][r + dc] = HIDDEN_CHAR
+    return out
+
+
+def render_raw(ep: dict, agent: int, t0: int, t1: int, covered: bool = False) -> str:
     lines = [f"Record of one agent, steps {t0 + 1} to {t1 + 1} ({t1 - t0 + 1} steps).",
              "Map key: A = apple, . = empty ground, P = a player, # = wall or edge of the map. North is up.",
              "On each step where the agent took an apple, the map is shown as it was just before the move, "
@@ -150,10 +167,42 @@ def render_raw(ep: dict, agent: int, t0: int, t1: int) -> str:
             lines.append(f"step {t + 1}: {mv} onto an apple and took it. Map just before the move:")
             cells = patch(ep["pre_grid"][t], post)
             cells[PATCH_RADIUS][PATCH_RADIUS] = "A"  # the apple taken (it may have regrown on this very step)
-            lines.append(patch_text(cells))
+            lines.append(patch_text(cover_cells(cells) if covered else cells))
         else:
             lines.append(f"step {t + 1}: {mv}; took no apple")
     return "\n".join(lines)
+
+
+MAP_LINE = "Map just before the move:"
+
+
+def cover_raw_text(text: str) -> str:
+    """An already rendered raw record with every patch's HIDDEN cells shown as '?' (equals render_raw(...,
+    covered=True) of the same record). Patch rows follow a line ending in MAP_LINE; cell j of a row is the character
+    at 4 + 3j + 1."""
+    lines = text.split("\n")
+    size = 2 * PATCH_RADIUS + 1
+    hidden = {(PATCH_RADIUS + dr, PATCH_RADIUS + dc) for dr, dc in HIDDEN}
+    for i, ln in enumerate(lines):
+        if not ln.endswith(MAP_LINE):
+            continue
+        for r in range(size):
+            row = list(lines[i + 1 + r])
+            if len(row) != 4 + 3 * size:
+                raise ValueError(f"not a patch row: {lines[i + 1 + r]!r}")
+            for c in range(size):
+                if (r, c) in hidden:
+                    row[4 + 3 * c + 1] = HIDDEN_CHAR
+            lines[i + 1 + r] = "".join(row)
+    return "\n".join(lines)
+
+
+def patch_from_text(text: str) -> list[list[str]]:
+    """The first patch of a rendered raw record, as characters (for checks)."""
+    lines = text.split("\n")
+    i = next(j for j, ln in enumerate(lines) if ln.endswith(MAP_LINE))
+    size = 2 * PATCH_RADIUS + 1
+    return [[lines[i + 1 + r][4 + 3 * c + 1] for c in range(size)] for r in range(size)]
 
 
 # ------------------------------------------------------------------------------------------------ sampling

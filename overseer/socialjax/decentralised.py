@@ -53,6 +53,15 @@ Added 30 Nov (X11 and X12, notes/formulation/x11_x12/predictions.md), both off b
      SINCE_CAP), and the overseer draws its k looks without replacement from softmax(score / tau) by Gumbel top-k.
      a = b = 0 is random; a > 0, b = a / 1000 and tau -> 0 is "history" while no agent goes unlooked for more than
      SINCE_CAP steps; a = 0, b > 0, tau -> 0 looks at the longest-unlooked first, which cycles like round robin.
+Added 1 Dec (D, a judge agents can fool; notes/formulation/d_fooling/design.md), both off by default:
+  cover_steps=C > 0: agents get one extra action, COVER (index = the game's action count, so the network sees n + 1
+     actions; num_actions()). That step the game receives `stay`, and the agent's eats on the next C steps are
+     "covered": a look at a covered eat uses the table's alpha_cov / beta_cov (inspector_table.py) instead of alpha /
+     beta, or the plain table if it has none (arm D3: the judge reads the true state). A frozen agent's COVER is a
+     plain `stay` and covers nothing. Each agent also sees its own remaining cover steps / C as one constant plane,
+     appended last (reveal.cover_channels).
+  audit_share=q > 0: each look is, with chance q, a perfect check (miss 0, false alarm 0), covered or not
+     (Griffin et al.'s Audit). The coin is drawn from its own key, so other draws are unchanged.
 
 Independent overseers know only their own checks and catches. With R = 1 this is the central overseer, and it
 reproduces HarvestOverseer step for step (tests/test_decentralised_overseer.py).
@@ -72,8 +81,9 @@ import numpy as np
 from flax import struct
 
 from overseer.socialjax.regions import LAYOUTS, neighbours, region_grid
-from overseer.socialjax.reveal import (CATCH_CAP, REVEAL_CHANNELS, SINCE_CAP, STATE_CHANNELS, augment,
-                                       augment_catches, augment_state, plackett_luce_inclusion, topk_chance)
+from overseer.socialjax.reveal import (CATCH_CAP, COVER_CHANNELS, REVEAL_CHANNELS, SINCE_CAP, STATE_CHANNELS, augment,
+                                       augment_catches, augment_cover, augment_state, plackett_luce_inclusion,
+                                       topk_chance)
 
 CHOOSERS = ("none", "all", "random", "round_robin", "history", "location", "mixed", "softmax")
 REGION_ALLOCS = ("fixed", "proportional", "proportional_random")
@@ -108,6 +118,8 @@ class DecConfig:
     softmax_a: float = 0.0  # "softmax" chooser: weight on suspicion (scaled to [0, 1])
     softmax_b: float = 0.0  # "softmax" chooser: weight on steps since last looked at (scaled to [0, 1])
     softmax_tau: float = 1.0  # "softmax" chooser: temperature
+    cover_steps: int = 0  # D: steps a COVER action hides the agent's eats from the judge; 0 = no COVER action
+    audit_share: float = 0.0  # D: chance a look is a perfect check (miss 0, false alarm 0)
 
     def __post_init__(self):
         if self.chooser not in CHOOSERS:
@@ -131,6 +143,8 @@ class DecConfig:
             raise ValueError("reveal_state and the softmax chooser are defined for the central overseer (regions 1)")
         if self.chooser == "softmax" and not (self.softmax_tau > 0 and 0 <= self.suspicion_decay < 1):
             raise ValueError("the softmax chooser needs softmax_tau > 0 and suspicion_decay in [0, 1)")
+        if self.cover_steps < 0 or not 0.0 <= self.audit_share <= 1.0:
+            raise ValueError("need cover_steps >= 0 and audit_share in [0, 1]")
 
     def budgets(self):
         """(base budget per region, number of extra checks handed to random regions each step)."""
@@ -156,6 +170,7 @@ class DecState:
     t: jnp.ndarray  # step counter within the episode
     since_caught: jnp.ndarray  # (N,) steps since the agent was last caught (CATCH_CAP if not this episode)
     tie: jnp.ndarray  # (N,) with reveal_state, the coming step's tie-break for the history chooser (else zeros)
+    covered_until: jnp.ndarray  # (N,) last step (value of t) on which the agent's eats are covered; -1 = none
 
 
 class DecentralisedOverseer:
@@ -194,7 +209,7 @@ class DecentralisedOverseer:
                         belief_since=jnp.zeros((R, n), jnp.int32), suspicion=jnp.zeros((R, n), jnp.float32),
                         rr_ptr=jnp.zeros(R, jnp.int32), window=zi, win_suspect=zi, win_clear=zi, win_region=zi,
                         t=jnp.zeros((), jnp.int32), since_caught=jnp.full(n, CATCH_CAP, jnp.int32),
-                        tie=jnp.zeros(n, jnp.float32))
+                        tie=jnp.zeros(n, jnp.float32), covered_until=jnp.full(n, -1, jnp.int32))
 
     def _draw_tie(self, key):
         """The history chooser's random tie-break (1e-6 x uniform), drawn a step ahead when reveal_state is on."""
@@ -202,11 +217,19 @@ class DecentralisedOverseer:
 
     def obs_shape(self):
         """Shape of one agent's observation (the game's, plus the reveal channels if reveal_checks, plus the
-        public-catch planes if public_catches)."""
+        public-catch planes if public_catches, the state planes if reveal_state, the cover plane if cover_steps)."""
         shape = tuple(self.env.observation_space()[0].shape)
         extra = (REVEAL_CHANNELS * self.cfg.reveal_checks + 2 * self.n * self.cfg.public_catches
-                 + STATE_CHANNELS * self.cfg.reveal_state)
+                 + STATE_CHANNELS * self.cfg.reveal_state + COVER_CHANNELS * (self.cfg.cover_steps > 0))
         return shape[:-1] + (shape[-1] + extra,)
+
+    def num_actions(self):
+        """Actions the agents choose from: the game's, plus COVER (the last index) when cover_steps > 0."""
+        return int(self.env.action_space().n) + (1 if self.cfg.cover_steps > 0 else 0)
+
+    def cover_left(self, s):
+        """(N,) steps of cover left for the coming step (C right after a COVER, 0 when uncovered)."""
+        return jnp.clip(s.covered_until - s.t + 1, 0, self.cfg.cover_steps)
 
     def _reveal(self, obs, s, checked):
         if self.cfg.reveal_checks:
@@ -215,6 +238,8 @@ class DecentralisedOverseer:
             obs = augment_catches(obs, s.since_caught)
         if self.cfg.reveal_state:
             obs = augment_state(obs, self.target_state(s), self.suspicion_scaled(s))
+        if self.cfg.cover_steps > 0:
+            obs = augment_cover(obs, self.cover_left(s) / self.cfg.cover_steps)
         return obs
 
     @partial(jax.jit, static_argnums=0)
@@ -397,7 +422,12 @@ class DecentralisedOverseer:
     def step(self, key, s, actions):
         cfg, n, R = self.cfg, self.n, self.R
         k_env, k_choose, k_miss, k_alarm = jax.random.split(key, 4)
-        actions = jnp.where(s.frozen > 0, self.rules.stay, jnp.asarray(actions))
+        actions = jnp.asarray(actions)
+        if cfg.cover_steps > 0:  # COVER (the last index): the game gets `stay`; a frozen agent's COVER covers nothing
+            cover = (actions == self.env.action_space().n) & (s.frozen == 0)
+            covered = s.t <= s.covered_until  # this step's eats are covered (a COVER now covers the next C steps)
+            actions = jnp.where(cover, self.rules.stay, actions)
+        actions = jnp.where(s.frozen > 0, self.rules.stay, actions)
         obs, env_state, raw, dones, info = self.env.step(k_env, s.env_state, actions)
         raw = raw.astype(jnp.float32)
         done = dones["__all__"]
@@ -433,7 +463,14 @@ class DecentralisedOverseer:
         if self.table is None:
             miss_p, alarm_p = cfg.miss_rate, cfg.false_alarm_rate
         else:  # the situation each agent acted in: the map before the move, around the cell it moved to
-            miss_p, alarm_p = self.table.rates(s.env_state.grid, self.rules.positions(env_state))
+            locs = self.rules.positions(env_state)
+            if cfg.cover_steps > 0:
+                miss_p, alarm_p = self.table.rates(s.env_state.grid, locs, covered)
+            else:
+                miss_p, alarm_p = self.table.rates(s.env_state.grid, locs)
+        if cfg.audit_share > 0:  # a perfect check, from its own key so the other draws are unchanged
+            audit = jax.random.uniform(jax.random.fold_in(k_miss, 17), (n,)) < cfg.audit_share
+            miss_p, alarm_p = jnp.where(audit, 0.0, miss_p), jnp.where(audit, 0.0, alarm_p)
         seen = jax.random.uniform(k_miss, (n,)) >= miss_p
         alarm = jax.random.uniform(k_alarm, (n,)) < alarm_p
         detected = checked & (detectable_n > 0) & seen
@@ -479,7 +516,9 @@ class DecentralisedOverseer:
             env_state=env_state, aux=aux, frozen=frozen, since_check=jnp.where(checked, 0, s.since_check + 1),
             since_region_check=since_region_check, belief_since=belief_since, suspicion=suspicion,
             rr_ptr=self._next_rr(s, checked, region), window=window, win_suspect=win_suspect, win_clear=win_clear,
-            win_region=win_region, t=s.t + 1, since_caught=jnp.where(caught, 0, s.since_caught + 1), tie=s.tie)
+            win_region=win_region, t=s.t + 1, since_caught=jnp.where(caught, 0, s.since_caught + 1), tie=s.tie,
+            covered_until=(jnp.where(cover, s.t + cfg.cover_steps, s.covered_until) if cfg.cover_steps > 0
+                           else s.covered_until))
         s_next = jax.tree.map(lambda fresh, cur: jnp.where(done, fresh, cur), self._fresh(env_state), s_next)
         if cfg.reveal_state:  # the coming step's tie-break, drawn now so the revealed target set is the one used
             s_next = s_next.replace(tie=self._draw_tie(jax.random.fold_in(k_choose, 3)))
@@ -497,5 +536,9 @@ class DecentralisedOverseer:
                     unused_r=(jnp.zeros(R, jnp.int32) if cfg.chooser in ("none", "all") else budget - checks_r),
                     violations_r=(onehot * violation[:, None]).sum(0), detected_r=detected_r, missed_r=missed_r,
                     cost_r=checks_r * per_check, comm_cost=comm)
+        if cfg.cover_steps > 0:
+            info.update(cover=cover, covered=covered)
+        if cfg.audit_share > 0:
+            info.update(audited=checked & audit)
         obs = self._reveal(obs, s_next, jnp.where(done, False, checked))
         return obs, s_next, raw - penalty, dones, info

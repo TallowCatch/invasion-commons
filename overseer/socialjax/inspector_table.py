@@ -21,6 +21,9 @@ Table JSON (written by experiments/llm_overseer/fit_error_model.py):
 A feature's bin is the number of edges it is at or above (edges [2, 5]: bin 0 for 0-1, 1 for 2-4, 2 for 5+).
 alpha is used for checked violations and beta for checked honest eats; entries outside their label's cells are never
 read (alpha cells with near >= m, beta cells with near < m) and may be anything.
+Optional (D, 1 Dec 2026; notes/formulation/d_fooling/design.md): "alpha_cov" and "beta_cov", the same shape, are the
+judge's rates on covered eats (fitted to its verdicts on the covered maps). rates(grid, locs, covered) uses them for
+covered agents; a table without them judges covered eats with alpha and beta (the judge reads the true state).
 """
 from __future__ import annotations
 
@@ -79,6 +82,14 @@ class InspectorTable:
             raise ValueError("table entries must be probabilities")
         self.shape = shape
         self.alpha, self.beta = jnp.asarray(alpha.ravel()), jnp.asarray(beta.ravel())
+        self.has_cov = "alpha_cov" in spec or "beta_cov" in spec
+        if self.has_cov:
+            a_cov, b_cov = np.asarray(spec["alpha_cov"], np.float32), np.asarray(spec["beta_cov"], np.float32)
+            if a_cov.shape != shape or b_cov.shape != shape:
+                raise ValueError(f"alpha_cov and beta_cov must have shape {shape}, got {a_cov.shape}, {b_cov.shape}")
+            if not ((0 <= a_cov).all() and (a_cov <= 1).all() and (0 <= b_cov).all() and (b_cov <= 1).all()):
+                raise ValueError("table entries must be probabilities")
+            self.alpha_cov, self.beta_cov = jnp.asarray(a_cov.ravel()), jnp.asarray(b_cov.ravel())
         self.strides = tuple(int(np.prod(shape[i + 1:])) for i in range(len(shape)))
 
     def cell(self, feats):
@@ -90,10 +101,14 @@ class InspectorTable:
             idx = idx + b * stride
         return idx
 
-    def rates(self, grid, locs):
-        """(miss chance, false-alarm chance), each (N,), for agents that took an apple at `locs` on map `grid`."""
+    def rates(self, grid, locs, covered=None):
+        """(miss chance, false-alarm chance), each (N,), for agents that took an apple at `locs` on map `grid`.
+        covered (N,) bool, optional: those agents get alpha_cov / beta_cov if the table has them."""
         c = self.cell(features(grid, locs))
-        return self.alpha[c], self.beta[c]
+        if covered is None or not self.has_cov:
+            return self.alpha[c], self.beta[c]
+        return (jnp.where(covered, self.alpha_cov[c], self.alpha[c]),
+                jnp.where(covered, self.beta_cov[c], self.beta[c]))
 
 
 def constant_table(alpha: float, beta: float, near_edges=(1, 2, 3)) -> str:

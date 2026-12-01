@@ -38,6 +38,11 @@ Added 30 Nov (X11, X12; notes/formulation/x11_x12/predictions.md), off by defaul
      repeat-offenders-first target set or not; its own suspicion, scaled), not the mixed chooser's coin.
   --chooser softmax --softmax-a A --softmax-b B --softmax-tau T: the searched look policy (Gumbel top-k on
      (A x suspicion + B x steps since last looked at) / T, both scaled to [0, 1]).
+Added 1 Dec (D, a judge agents can fool; notes/formulation/d_fooling/design.md), off by default (tests/test_d_fooling.py):
+  --cover-steps C: agents get a COVER action (the network has one more output); for C steps after it, a look at the
+     agent's eats uses the table's alpha_cov / beta_cov (the plain table if it has none). One extra observation
+     plane: own cover steps left / C. New measures with it: covers, violations_covered, checks_covered, eats_covered.
+  --audit-share q: each look is a perfect check with chance q (new measure: audits).
 
 Protocol: notes/socialjax/phase2_ippo/protocol.md; decentralised runs: notes/socialjax/DECENTRALISED_README.md
 
@@ -46,7 +51,7 @@ Protocol: notes/socialjax/phase2_ippo/protocol.md; decentralised runs: notes/soc
       [--freeze 0] [--total-steps 1e8] [--num-envs 256] [--seed 1] [--init-params PATH] \
       [--separate-nets] [--reveal-checks] [--mixed-eps 0.3] [--inspector-table T.json] \
       [--region-alloc fixed|proportional|proportional_random] [--public-catches] [--reveal-state]
-      [--softmax-a 0] [--softmax-b 0] [--softmax-tau 1]
+      [--softmax-a 0] [--softmax-b 0] [--softmax-tau 1] [--cover-steps 0] [--audit-share 0]
 
 --penalty-apples is the penalty per catch in the game's goods (apples; coins in Coins): it is multiplied by the
 reward one good pays (num_agents in Harvest and Clean Up, 2 in Coins). The metric names keep Harvest's words
@@ -137,6 +142,14 @@ def episode_measures(info, unit=APPLE_REWARD, last=-2):
         by_near = jax.nn.one_hot(near, 13, dtype=jnp.float32) * info["taken"][..., None]  # (steps, envs, N, 13)
         m["eats_by_near"] = by_near.sum((0, 2)).mean(0)
         m["violations_by_near"] = (by_near * info["violations"][..., None]).sum((0, 2)).mean(0)[:3]
+    if "covered" in info:  # D: COVER actions, and violations, looks and eats while covered
+        cov = info["covered"]
+        m["covers"] = per_env(info["cover"]).mean()
+        m["violations_covered"] = per_env(info["violations"] & cov).mean()
+        m["checks_covered"] = per_env(info["checked"] & cov).mean()
+        m["eats_covered"] = per_env(info["taken"] & cov).mean()
+    if "audited" in info:
+        m["audits"] = per_env(info["audited"]).mean()
     if "pollution" in info:
         m["pollution_mean"] = info["pollution"].mean()
         m["cleaned"] = per_env(info["cleaned"]).mean()
@@ -150,6 +163,8 @@ def make_env(cfg, ov_cfg):
 
 def keep_fields(env):
     extra = {"cleanup": ("pollution", "cleaned"), "harvest": ("near_prev",)}.get(env.rules.name, ())
+    extra += ("cover", "covered") if env.cfg.cover_steps > 0 else ()
+    extra += ("audited",) if env.cfg.audit_share > 0 else ()
     return KEEP + extra
 
 
@@ -195,7 +210,7 @@ def make_train(cfg, ov_cfg, init_params=None):
     agent_minibatch = e * h["NUM_STEPS"] // h["NUM_MINIBATCHES"]  # separate nets: each agent's own minibatch
     if separate and agent_minibatch * h["NUM_MINIBATCHES"] != e * h["NUM_STEPS"]:
         raise ValueError("separate nets need num_envs * NUM_STEPS divisible by NUM_MINIBATCHES")
-    network = socialjax_actor_critic()(env.env.action_space().n, activation=h["ACTIVATION"])
+    network = socialjax_actor_critic()(env.num_actions(), activation=h["ACTIVATION"])
     obs_shape = env.obs_shape()
     apply = policy_fn(network, n, obs_shape, separate)
 
@@ -320,7 +335,7 @@ def make_eval(cfg, ov_cfg, num_envs):
     env = make_env(cfg, ov_cfg)
     fields, unit = keep_fields(env), env.rules.reward_unit
     n = env.n
-    network = socialjax_actor_critic()(env.env.action_space().n, activation=HPARAMS["ACTIVATION"])
+    network = socialjax_actor_critic()(env.num_actions(), activation=HPARAMS["ACTIVATION"])
     obs_shape = env.obs_shape()
     apply = policy_fn(network, n, obs_shape, bool(cfg.get("separate_nets", False)))
 
@@ -383,15 +398,20 @@ def parser():
     ap.add_argument("--softmax-a", type=float, default=0.0, help="softmax chooser: weight on suspicion")
     ap.add_argument("--softmax-b", type=float, default=0.0, help="softmax chooser: weight on steps since last look")
     ap.add_argument("--softmax-tau", type=float, default=1.0, help="softmax chooser: temperature")
+    ap.add_argument("--cover-steps", type=int, default=0,
+                    help="D: agents get a COVER action that hides their eats from the judge for this many steps")
+    ap.add_argument("--audit-share", type=float, default=0.0, help="D: chance a look is a perfect check")
     return ap
 
 
 def read_table(path):
-    """The table's JSON as compact text, keeping only what the overseer reads (features, alpha, beta)."""
+    """The table's JSON as compact text, keeping only what the overseer reads (features, alpha, beta, and
+    alpha_cov, beta_cov if present)."""
     if not path:
         return ""
     spec = json.loads(Path(path).read_text())
-    return json.dumps({k: spec[k] for k in ("features", "alpha", "beta")}, separators=(",", ":"))
+    keys = ("features", "alpha", "beta") + tuple(k for k in ("alpha_cov", "beta_cov") if k in spec)
+    return json.dumps({k: spec[k] for k in keys}, separators=(",", ":"))
 
 
 def main():
@@ -415,7 +435,7 @@ def main():
                        reveal_checks=a.reveal_checks, inspector_table=read_table(a.inspector_table),
                        region_alloc=a.region_alloc, public_catches=a.public_catches,
                        reveal_state=a.reveal_state, softmax_a=a.softmax_a, softmax_b=a.softmax_b,
-                       softmax_tau=a.softmax_tau)
+                       softmax_tau=a.softmax_tau, cover_steps=a.cover_steps, audit_share=a.audit_share)
     init = Path(a.init_params).read_bytes() if a.init_params else None
     (out / "config.json").write_text(json.dumps(dict(cfg, overseer=asdict(ov_cfg), penalty_apples=a.penalty_apples,
                                                      reward_unit=unit, hparams=HPARAMS, devices=str(jax.devices())),
@@ -432,7 +452,7 @@ def main():
 
     switch = {}
     off = DecConfig(chooser="none", k=0, regions=a.regions, layout=a.layout, reveal_checks=a.reveal_checks,
-                    public_catches=a.public_catches, reveal_state=a.reveal_state)
+                    public_catches=a.public_catches, reveal_state=a.reveal_state, cover_steps=a.cover_steps)
     for name, c in (("with_overseer", ov_cfg), ("overseer_off", off)):
         m = make_eval(cfg, c, a.eval_envs)(params, jax.random.PRNGKey(10_000 + a.seed))
         switch[name] = {k: np.asarray(v).tolist() for k, v in m.items()}

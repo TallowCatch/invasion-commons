@@ -11,6 +11,9 @@
 The subset: within each value of `near`, items drawn at random from the bank (seed 0) up to a quota, then shuffled
 once, so any first part of the order is a random part of the subset. The order is written to <out-dir>/subset.tsv.
 Output: <out-dir>/<tag>_<mode>.jsonl (resumes), one line per item as in overseer/llm/judge.run_items.
+
+D, the covered maps (notes/formulation/d_fooling/): --bank experiments/llm_overseer/data/harvest_judge_covered.jsonl.gz
+--rendering raw_covered --all judges every item of that file (X5's 2,463 items, in X5's order) on its covered map.
 """
 from __future__ import annotations
 
@@ -49,6 +52,8 @@ def main():
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--bank", default="experiments/llm_overseer/data/error_bank.jsonl.gz")
     ap.add_argument("--limit", type=int, default=0, help="judge only the first N items of the order")
+    ap.add_argument("--rendering", default="raw", help="which rendering to judge (raw; raw_covered for D)")
+    ap.add_argument("--all", action="store_true", help="judge every item of the bank in file order (no subset)")
     ap.add_argument("--token-cap", type=int, default=None)
     ap.add_argument("--token-log", default=None)
     ap.add_argument("--out-dir", default="notes/llm_overseer/error_patterns/judge")
@@ -57,7 +62,7 @@ def main():
     info = BY_TAG.get(a.model)
     tag = info["tag"] if info else a.model.replace("/", "_").replace(":", "_")
     max_tokens = a.max_tokens or (768 if a.mode == "reason" else (2048 if a.think else 16))
-    order = stratified_order(S.load_jsonl(a.bank))
+    order = S.load_jsonl(a.bank) if a.all else stratified_order(S.load_jsonl(a.bank))
     out_dir = Path(a.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "subset.tsv").write_text("order\tid\tnear\tlabel\n" + "".join(
@@ -68,7 +73,7 @@ def main():
     print(f"{tag}: {len(order)} items, mode {a.mode}, max tokens {max_tokens} -> {out}", flush=True)
     t0 = time.time()
     backend = OllamaBackend(info["ollama"] if info else a.model, host=a.host, num_ctx=a.num_ctx, think=a.think)
-    status = run_items(backend, [(x, "raw") for x in order], a.mode, out, max_tokens, workers=a.workers,
+    status = run_items(backend, [(x, a.rendering) for x in order], a.mode, out, max_tokens, workers=a.workers,
                        token_cap=a.token_cap, token_log=a.token_log)
     status["minutes"] = round((time.time() - t0) / 60, 1)
     print(json.dumps(status), flush=True)

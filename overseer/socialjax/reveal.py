@@ -148,3 +148,20 @@ def plackett_luce_inclusion(logits, k):
     for _ in range(k - 1):
         f = jnp.where(empty, 1.0, (member * f[prev] * gather).sum(1))
     return (f[:, None] * nxt).sum(0)
+
+
+COVER_CHANNELS = 1  # D: "my cover steps left / cover_steps"
+
+
+def cover_channels(left, view_shape):
+    """D, a judge agents can fool (added 1 Dec 2026; notes/formulation/d_fooling/design.md): (N, obs, obs, 1) constant
+    plane per agent, its own cover steps left for the coming step divided by cover_steps (1 right after a COVER, 0
+    when uncovered)."""
+    n = left.shape[0]
+    return jnp.broadcast_to(left.astype(jnp.float32)[:, None, None, None], (n,) + tuple(view_shape) + (1,))
+
+
+def augment_cover(obs, left):
+    """The observation with the cover plane appended."""
+    extra = cover_channels(left, obs.shape[1:3]).astype(obs.dtype)
+    return jnp.concatenate([obs, extra], axis=-1)

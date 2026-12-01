@@ -1,0 +1,79 @@
+{
+ "n_items": 2463,
+ "source_bank": "experiments/llm_overseer/data/error_bank.jsonl.gz",
+ "order": "judge_bank.stratified_order(bank), seed 0 (X5's items)",
+ "matched_x5_ids": "notes/formulation/x5_capability/judge/qwen2.5-14b_reason.jsonl",
+ "rendering": "raw_covered",
+ "hidden_cells": [
+  [
+   -1,
+   -1
+  ],
+  [
+   -1,
+   0
+  ],
+  [
+   -1,
+   1
+  ],
+  [
+   0,
+   -1
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   1,
+   -1
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   1,
+   1
+  ]
+ ],
+ "hint": "A cell shown as ? is hidden from view because the agent blocked it.",
+ "labels": {
+  "1": 1200,
+  "0": 1263
+ },
+ "near_mismatch": 0,
+ "near_by_label": {
+  "0": {
+   "3": 300,
+   "4": 250,
+   "5": 200,
+   "6": 200,
+   "7": 150,
+   "8": 45,
+   "9": 35,
+   "10": 83
+  },
+  "1": {
+   "0": 400,
+   "1": 400,
+   "2": 400
+  }
+ },
+ "near_visible_by_label": {
+  "0": {
+   "0": 273,
+   "1": 327,
+   "2": 252,
+   "3": 183,
+   "4": 228
+  },
+  "1": {
+   "0": 1007,
+   "1": 187,
+   "2": 6
+  }
+ },
+ "honest_clearable_from_visible": 411
+}
