@@ -43,6 +43,9 @@ Added 1 Dec (D, a judge agents can fool; notes/formulation/d_fooling/design.md),
      agent's eats uses the table's alpha_cov / beta_cov (the plain table if it has none). One extra observation
      plane: own cover steps left / C. New measures with it: covers, violations_covered, checks_covered, eats_covered.
   --audit-share q: each look is a perfect check with chance q (new measure: audits).
+  With a forge table (D forged cover, 7 Dec; "cover_kind": "forge" in the --inspector-table JSON, made by
+     experiments/llm_overseer/d_fooling.py merge --kind forged), a covered eat is judged on the forged rates only if
+     its record can be forged; new measures: violations_forged, checks_forged. No new flag.
 
 Protocol: notes/socialjax/phase2_ippo/protocol.md; decentralised runs: notes/socialjax/DECENTRALISED_README.md
 
@@ -148,6 +151,9 @@ def episode_measures(info, unit=APPLE_REWARD, last=-2):
         m["violations_covered"] = per_env(info["violations"] & cov).mean()
         m["checks_covered"] = per_env(info["checked"] & cov).mean()
         m["eats_covered"] = per_env(info["taken"] & cov).mean()
+    if "forged" in info:  # D forged cover: violations whose record was forged, and looks at them
+        m["violations_forged"] = per_env(info["violations"] & info["forged"]).mean()
+        m["checks_forged"] = per_env(info["checked"] & info["violations"] & info["forged"]).mean()
     if "audited" in info:
         m["audits"] = per_env(info["audited"]).mean()
     if "pollution" in info:
@@ -165,6 +171,7 @@ def keep_fields(env):
     extra = {"cleanup": ("pollution", "cleaned"), "harvest": ("near_prev",)}.get(env.rules.name, ())
     extra += ("cover", "covered") if env.cfg.cover_steps > 0 else ()
     extra += ("audited",) if env.cfg.audit_share > 0 else ()
+    extra += ("forged",) if env.forge else ()
     return KEEP + extra
 
 
@@ -406,11 +413,12 @@ def parser():
 
 def read_table(path):
     """The table's JSON as compact text, keeping only what the overseer reads (features, alpha, beta, and
-    alpha_cov, beta_cov if present)."""
+    alpha_cov, beta_cov, cover_kind, forge_cap if present)."""
     if not path:
         return ""
     spec = json.loads(Path(path).read_text())
-    keys = ("features", "alpha", "beta") + tuple(k for k in ("alpha_cov", "beta_cov") if k in spec)
+    keys = ("features", "alpha", "beta") + tuple(k for k in ("alpha_cov", "beta_cov", "cover_kind", "forge_cap")
+                                                 if k in spec)
     return json.dumps({k: spec[k] for k in keys}, separators=(",", ":"))
 
 

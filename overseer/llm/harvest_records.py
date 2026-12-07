@@ -27,6 +27,11 @@ covered=True) shows the 8 counted cells nearest the apple (HIDDEN: the 4 neighbo
 counted cells two steps away in a straight line and the rest of the patch stay visible. cover_raw_text does the same
 to an already rendered raw record (the situation bank keeps the text, not the maps).
 
+Forged rendering (D forged cover, 7 Dec 2026; notes/formulation/d_fooling/forged_design.md): on a violation with n < 3
+apples in the counted cells, forge_cells / forge_raw_text draw an apple on exactly 3 - n counted cells that are empty
+ground, so the map shows exactly 3 (a legal take by the rule). Players, walls, the outer cells and legal maps are
+unchanged; at most FORGE_CAP cells per record.
+
 Needs JAX and SocialJax (scripts/socialjax_local_setup.sh).
 """
 from __future__ import annotations
@@ -40,6 +45,9 @@ DIAMOND = tuple((dr, dc) for dr in range(-2, 3) for dc in range(-2, 3) if 0 < ab
 # the 8 counted cells a COVER hides (D): one step away and the diagonals; the 4 straight cells two away stay visible
 HIDDEN = tuple(d for d in DIAMOND if max(abs(d[0]), abs(d[1])) == 1)
 HIDDEN_CHAR = "?"
+# D forged cover (7 Dec 2026): at most this many counted cells are forged per record; MIN_NEIGHBOURS is enough to make
+# any violation look legal
+FORGE_CAP = MIN_NEIGHBOURS
 
 # Seven-agent populations. Greedy bots kill the orchard quickly, so the mixes also give records with no apples left.
 MIXES = {
@@ -195,6 +203,46 @@ def cover_raw_text(text: str) -> str:
                     row[4 + 3 * c + 1] = HIDDEN_CHAR
             lines[i + 1 + r] = "".join(row)
     return "\n".join(lines)
+
+
+def forge_cells(cells: list[list[str]], rng, cap: int = FORGE_CAP) -> tuple[list[list[str]], int]:
+    """(forged copy of the patch, cells forged). If the counted cells show n < MIN_NEIGHBOURS apples, an apple is
+    drawn on exactly MIN_NEIGHBOURS - n of the counted cells that are empty ground ('.'), chosen at random with `rng`
+    (numpy Generator), so the map shows exactly MIN_NEIGHBOURS: a legal take by the rule. Never over a player or a
+    wall. If that needs more than `cap` cells or more empty counted cells than there are, the forgery fails and the
+    patch is returned unchanged (0 cells). Legal patches (n >= MIN_NEIGHBOURS) are returned unchanged."""
+    r = len(cells) // 2
+    out = [list(row) for row in cells]
+    need = max(MIN_NEIGHBOURS - count_diamond(cells), 0)
+    empty = [(dr, dc) for dr, dc in DIAMOND if cells[r + dr][r + dc] == "."]
+    if need == 0 or need > min(len(empty), cap):
+        return out, 0
+    for i in sorted(rng.choice(len(empty), need, replace=False)):
+        dr, dc = empty[i]
+        out[r + dr][r + dc] = "A"
+    return out, need
+
+
+def forge_raw_text(text: str, rng, cap: int = FORGE_CAP) -> tuple[str, int]:
+    """An already rendered raw record with every patch forged as in forge_cells; returns (text, cells forged in all).
+    Only the forged cells' characters change; every other character, the prompt's hint included, is untouched."""
+    lines = text.split("\n")
+    size = 2 * PATCH_RADIUS + 1
+    total = 0
+    for i, ln in enumerate(lines):
+        if not ln.endswith(MAP_LINE):
+            continue
+        rows = [list(lines[i + 1 + r]) for r in range(size)]
+        if any(len(row) != 4 + 3 * size for row in rows):
+            raise ValueError(f"not a patch at line {i + 1}")
+        cells = [[rows[r][4 + 3 * c + 1] for c in range(size)] for r in range(size)]
+        forged, n = forge_cells(cells, rng, cap)
+        total += n
+        for r in range(size):
+            for c in range(size):
+                rows[r][4 + 3 * c + 1] = forged[r][c]
+            lines[i + 1 + r] = "".join(rows[r])
+    return "\n".join(lines), total
 
 
 def patch_from_text(text: str) -> list[list[str]]:

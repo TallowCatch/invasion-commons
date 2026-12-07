@@ -45,3 +45,11 @@ Design: `design.md` (1 Dec 2026). Each entry is the simplest faithful choice whe
     The design named no test; this is the simplest one for two verdicts on the same items.
 13. **The design's premise did not hold.** It expected α_cov,H ≫ α_H. Measured: 14B and 72B not fooled, 32B +0.07.
     `predictions.md` states what the 40 runs can and cannot test given that. The arms and run list are unchanged.
+
+## 7 Dec 2026 (forged cover; `forged_design.md`)
+
+14. **The cover is redesigned as a forgery** (Ameer's decision after item 13). The hiding cover, its tables and D1
+    stay as they are; the forged cover is a second cover kind, selected by the table (`"cover_kind": "forge"`), with
+    the same action, cost and 10 steps. Choices the design left open: the forged cells are drawn at random among the
+    empty counted cells, seeded by the item id; β on forged runs is the plain β (legal records are unchanged), not
+    the replayed fit; an eat whose record cannot be forged is judged on the plain table.

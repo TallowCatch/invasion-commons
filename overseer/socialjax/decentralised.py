@@ -62,6 +62,10 @@ Added 1 Dec (D, a judge agents can fool; notes/formulation/d_fooling/design.md),
      appended last (reveal.cover_channels).
   audit_share=q > 0: each look is, with chance q, a perfect check (miss 0, false alarm 0), covered or not
      (Griffin et al.'s Audit). The coin is drawn from its own key, so other draws are unchanged.
+Added 7 Dec (D forged cover, notes/formulation/d_fooling/forged_design.md), on only with a "forge" inspector table:
+  the COVER action, its cost and its 10 steps are unchanged, but a covered eat is judged on alpha_cov / beta_cov only
+  if its record can be forged to look legal (InspectorTable.judged_cov: a violation with room for 3 - near apples on
+  empty counted cells, at most forge_cap); other eats are judged on the plain table. Logs "forged" (those eats).
 
 Independent overseers know only their own checks and catches. With R = 1 this is the central overseer, and it
 reproduces HarvestOverseer step for step (tests/test_decentralised_overseer.py).
@@ -200,6 +204,10 @@ class DecentralisedOverseer:
                 raise ValueError("inspector_table is defined for Harvest only")
             from overseer.socialjax.inspector_table import InspectorTable
             self.table = InspectorTable(config.inspector_table)
+        # D forged cover: a forge table (inspector_table.py) with cover on also logs which eats were judged forged
+        self.forge = config.cover_steps > 0 and self.table is not None and self.table.cover_kind == "forge"
+        if self.forge and getattr(rules, "m", 3) != 3:
+            raise ValueError("a forge table is fitted to the rule with 3 apples (min_neighbours = 3)")
 
     # ---------------------------------------------------------------- state
     def _fresh(self, env_state):
@@ -467,6 +475,8 @@ class DecentralisedOverseer:
             locs = self.rules.positions(env_state)
             if cfg.cover_steps > 0:
                 miss_p, alarm_p = self.table.rates(s.env_state.grid, locs, covered)
+                if self.forge:  # covered eats whose record was forged (the ones judged on alpha_cov)
+                    forged = self.table.judged_cov(s.env_state.grid, locs, covered) & sig["taken"]
             else:
                 miss_p, alarm_p = self.table.rates(s.env_state.grid, locs)
         if cfg.audit_share > 0:  # a perfect check, from its own key so the other draws are unchanged
@@ -539,6 +549,8 @@ class DecentralisedOverseer:
                     cost_r=checks_r * per_check, comm_cost=comm)
         if cfg.cover_steps > 0:
             info.update(cover=cover, covered=covered)
+        if self.forge:
+            info.update(forged=forged)
         if cfg.audit_share > 0:
             info.update(audited=checked & audit)
         obs = self._reveal(obs, s_next, jnp.where(done, False, checked))

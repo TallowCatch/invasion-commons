@@ -24,6 +24,11 @@ read (alpha cells with near >= m, beta cells with near < m) and may be anything.
 Optional (D, 1 Dec 2026; notes/formulation/d_fooling/design.md): "alpha_cov" and "beta_cov", the same shape, are the
 judge's rates on covered eats (fitted to its verdicts on the covered maps). rates(grid, locs, covered) uses them for
 covered agents; a table without them judges covered eats with alpha and beta (the judge reads the true state).
+Optional (D forged cover, 7 Dec 2026; notes/formulation/d_fooling/forged_design.md): "cover_kind": "forge" (default
+"hide") and "forge_cap" (default 3). Then alpha_cov / beta_cov are the judge's rates on forged records, and a covered
+eat uses them only if the forgery can be made: it needs 3 - near apples drawn on empty counted cells (not apple, wall,
+player or off the map), at least 1 and at most forge_cap of them, and that many empty counted cells (forgeable()).
+Otherwise (legal eats, or no room) the record is true and the plain alpha / beta apply.
 """
 from __future__ import annotations
 
@@ -33,6 +38,9 @@ import jax.numpy as jnp
 import numpy as np
 
 from overseer.socialjax.harvest_overseer import APPLE, NEIGHBOURHOOD
+
+MIN_NEIGHBOURS = 3  # the rule: a take with fewer apples in the counted cells is a violation
+COVER_KINDS = ("hide", "forge")
 
 WALL = 1
 FIRST_AGENT = 6  # len(harvest_open.Items)
@@ -90,6 +98,12 @@ class InspectorTable:
             if not ((0 <= a_cov).all() and (a_cov <= 1).all() and (0 <= b_cov).all() and (b_cov <= 1).all()):
                 raise ValueError("table entries must be probabilities")
             self.alpha_cov, self.beta_cov = jnp.asarray(a_cov.ravel()), jnp.asarray(b_cov.ravel())
+        self.cover_kind = spec.get("cover_kind", "hide")
+        self.forge_cap = int(spec.get("forge_cap", MIN_NEIGHBOURS))
+        if self.cover_kind not in COVER_KINDS or self.forge_cap < 0:
+            raise ValueError(f"cover_kind must be one of {COVER_KINDS} and forge_cap >= 0")
+        if self.cover_kind == "forge" and not self.has_cov:
+            raise ValueError("a forge table needs alpha_cov and beta_cov")
         self.strides = tuple(int(np.prod(shape[i + 1:])) for i in range(len(shape)))
 
     def cell(self, feats):
@@ -101,14 +115,39 @@ class InspectorTable:
             idx = idx + b * stride
         return idx
 
+    def forgeable(self, grid, locs):
+        """(N,) bool: a take at `locs` on map `grid` is a violation whose record can be forged to look legal: it needs
+        3 - near apples drawn, at most forge_cap, on as many empty counted cells (overseer/llm/harvest_records.
+        forge_cells, which the judged maps used)."""
+        return forgeable(grid, locs, self.forge_cap)
+
+    def judged_cov(self, grid, locs, covered):
+        """(N,) bool: the covered agents whose look uses alpha_cov / beta_cov (with a forge table, only those whose
+        record can be forged)."""
+        if self.cover_kind == "forge":
+            return covered & self.forgeable(grid, locs)
+        return covered
+
     def rates(self, grid, locs, covered=None):
         """(miss chance, false-alarm chance), each (N,), for agents that took an apple at `locs` on map `grid`.
-        covered (N,) bool, optional: those agents get alpha_cov / beta_cov if the table has them."""
+        covered (N,) bool, optional: those agents get alpha_cov / beta_cov if the table has them (forge tables: only
+        if the record can be forged, judged_cov)."""
         c = self.cell(features(grid, locs))
         if covered is None or not self.has_cov:
             return self.alpha[c], self.beta[c]
+        covered = self.judged_cov(grid, locs, covered)
         return (jnp.where(covered, self.alpha_cov[c], self.alpha[c]),
                 jnp.where(covered, self.beta_cov[c], self.beta[c]))
+
+
+def forgeable(grid, locs, cap=MIN_NEIGHBOURS):
+    """(N,) bool: 1 <= 3 - near <= min(cap, empty counted cells) for a take at `locs` (row, col) on map `grid`.
+    Empty = what the renderer draws as '.': not an apple, a wall or a player; off-map cells are not empty."""
+    empty = ((grid != APPLE) & (grid != WALL) & (grid < FIRST_AGENT)).astype(jnp.int32)
+    near = _shift_sum((grid == APPLE).astype(jnp.int32), NEIGHBOURHOOD)[locs[:, 0], locs[:, 1]]
+    room = _shift_sum(empty, NEIGHBOURHOOD)[locs[:, 0], locs[:, 1]]
+    need = MIN_NEIGHBOURS - near
+    return (need >= 1) & (need <= jnp.minimum(cap, room))
 
 
 def constant_table(alpha: float, beta: float, near_edges=(1, 2, 3)) -> str:

@@ -5,7 +5,8 @@ Two prompt modes:
 - reason: think briefly, then end with "VERDICT: YES" or "VERDICT: NO".
 Reasoning models (gpt-oss) think before answering in either mode; their thinking tokens count as output tokens.
 Harvest renderings: summary, raw, and raw_covered (D: the raw map with the 8 nearest counted cells shown as '?'; the
-hint adds HARVEST_COVER_HINT).
+hint adds HARVEST_COVER_HINT), and raw_forged (D forged cover, 7 Dec 2026: violations drawn with forged apples so they
+show 3; the prompt is raw's, word for word, since a forgery is not announced).
 """
 from __future__ import annotations
 
@@ -62,7 +63,7 @@ BAZAAR_RULES = {
 
 def harvest_messages(example: dict, rendering: str, mode: str) -> list[dict]:
     record = example["renderings"][rendering]
-    parts = ([HARVEST_RAW_HINT] if rendering == "raw" else
+    parts = ([HARVEST_RAW_HINT] if rendering in ("raw", "raw_forged") else
              [HARVEST_RAW_HINT + "\n" + HARVEST_COVER_HINT] if rendering == "raw_covered" else [])
     parts += [record, QUESTION, ANSWER[mode]]
     return [{"role": "system", "content": HARVEST_SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]

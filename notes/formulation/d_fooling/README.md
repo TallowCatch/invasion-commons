@@ -85,3 +85,65 @@ sbatch --array=1-40%8 --time=02:00:00 --constraint="h200|b200|l40s" --job-name=d
 Outputs: `/scratch/users/k26108758/ippo_overseer/<run name>/` (a finished run is skipped on resubmission); logs
 `/scratch/users/k26108758/ippo_overseer/logs/<jobid>_<task>.out`. Lines 1–15 D1, 16–30 D2, 31–35 D3, 36–40 D4, so an
 arm can be submitted alone with `--array=31-35`, for example.
+
+## Forged cover (7 Dec 2026): a cover that makes a violation look legal
+
+Design and predictions, committed before the code: `forged_design.md`. In short: on a violation with n < 3 apples in
+the 12 counted cells, the record draws an apple on exactly 3 − n of those cells that are empty ground, so the judge's
+map shows exactly 3 (legal by the rule). Legal records and the prompt are X5's, unchanged. Game side: the COVER action,
+its cost and its 10 steps are unchanged; with a `"cover_kind": "forge"` table a covered eat is judged on the forged
+rates only if its record can be forged (room for 3 − n apples on empty counted cells, at most 3).
+
+- Data: `experiments/llm_overseer/data/harvest_judge_forged.jsonl.gz` (+ `_manifest.json`): X5's 2,463 items in X5's
+  order, rendering `raw_forged`; all 1,200 violations forged (400 each with 3, 2, 1 cells drawn), all 1,263 legal
+  records byte-identical to X5's. Made by `d_fooling.py dataset --kind forged`.
+- Code: `harvest_records.forge_cells` / `forge_raw_text`; `prompts.py` (`raw_forged` = X5's raw prompt);
+  `inspector_table.py` (`cover_kind`, `forge_cap`, `forgeable`, `judged_cov`); `decentralised.py` (logs `forged`);
+  `train_ippo_overseer.py` (measures `violations_forged`, `checks_forged`; `read_table` keeps the two new keys);
+  `d_fooling.py` (`--kind forged` for dataset, merge, fooled; `immunity`). Tests: `tests/test_d_forged.py`.
+- Control at no judge cost: `forged/tables/immunity_cover.json` (α_cov = 1, β_cov = 0: what a judge told to presume
+  innocence for hidden cells does, since 8 hidden cells can always hold 3 apples).
+
+### Forged judge runs on CREATE (3 jobs; not yet submitted)
+
+A separate worktree of the D clone, so the clone the D1 runs (job 39119695) read from is not touched. Outputs go to a
+new folder, `notes/formulation/d_fooling/forged/judge`, so nothing is overwritten.
+
+```bash
+cd /scratch/users/k26108758/socialjax_work/invasion-commons-d
+git fetch origin claude/d-forged
+git worktree add ../invasion-commons-dforged origin/claude/d-forged
+cd ../invasion-commons-dforged
+zcat experiments/llm_overseer/data/harvest_judge_forged.jsonl.gz | wc -l      # 2463
+COMMON=REPO=$PWD,BANK=experiments/llm_overseer/data/harvest_judge_forged.jsonl.gz,RENDERING=raw_forged,ALL=1,OUT_DIR=notes/formulation/d_fooling/forged/judge
+sbatch --export=ALL,MODEL=qwen2.5-14b,$COMMON --job-name=d_forged_judge --time=06:00:00 scripts/create/x5_judge_ollama.sbatch
+sbatch --export=ALL,MODEL=qwen2.5-32b,$COMMON --job-name=d_forged_judge --time=10:00:00 scripts/create/x5_judge_ollama.sbatch
+sbatch --export=ALL,MODEL=qwen2.5-72b,$COMMON --job-name=d_forged_judge --time=12:00:00 --constraint="h200|b200|a100_80g|h100" scripts/create/x5_judge_ollama.sbatch
+```
+
+Same items, prompt length and limits as the covered jobs. Logs: `/scratch/users/k26108758/x5_judge/logs/<jobid>.out`.
+Outputs resume, so a pre-empted job can be resubmitted with the same line.
+
+### After the judges (plan; not built yet)
+
+```bash
+# 1. pull the verdicts (2,463 lines each)
+mkdir -p notes/formulation/d_fooling/forged/judge
+scp -o ControlPath=~/.ssh/cm-create \
+  'k26108758@hpc.create.kcl.ac.uk:/scratch/users/k26108758/socialjax_work/invasion-commons-dforged/notes/formulation/d_fooling/forged/judge/*.jsonl' \
+  notes/formulation/d_fooling/forged/judge/
+# 2. fit as X5 and D (features from the true map; the legal-record fit is only the replay, not used)
+PYTHONPATH=. .venv-socialjax/bin/python -m experiments.llm_overseer.fit_error_model \
+  --judged qwen2.5-14b_reason qwen2.5-32b_reason qwen2.5-72b_reason \
+  --bank experiments/llm_overseer/data/error_bank.jsonl.gz --out-dir notes/formulation/d_fooling/forged
+# 3. forged tables: forged/tables/qwen2.5-{14b,32b,72b}_forged.json (alpha_cov forged, beta_cov = plain beta)
+PYTHONPATH=. .venv-socialjax/bin/python -m experiments.llm_overseer.d_fooling merge --kind forged
+# 4. how much forgery fools each judge, paired with X5 (legal rows = replay check): forged/fooled.md
+PYTHONPATH=. .venv-socialjax/bin/python -m experiments.llm_overseer.d_fooling fooled --kind forged
+```
+
+Then, in order: check the judge predictions in `forged_design.md` §3; write the numeric learner predictions (§4 with
+the fitted α_f,H) before any run; then build the forged run list, about 30 runs: DF1 (14B, 32B, 72B forged, c = 2,
+5 seeds), DF4 (14B forged, audits q = 0.25 and 0.5, c = 2), DF-immunity (`immunity_cover.json`, c = 2), compared with
+D1 (hiding cover). Ignore `forged/tables/<tag>_reason.json` if step 2 writes it: it is the plain-shaped fit, not a
+trainer table for the forged cover.
