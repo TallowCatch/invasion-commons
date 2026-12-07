@@ -29,9 +29,9 @@ sanity checks:
 | | Work | Status (update here) |
 |---|---|---|
 | A | Reframe the paper around the four findings | to do |
-| B | Firm up the four findings | **oracle bots done (1 Dec): 11 of 11 arms as predicted; worst case real, learners fall short**; 51 runs queued (38996461/2/3) |
-| C | Optimised overseer (X12) | running (CEM driver 38979616) |
-| D | A judge agents can fool | stage 1 built and tested (1 Dec, 31 tests pass); covered judge jobs queued (38996877-9); next: fit tables, write numeric predictions, then 40 RL runs |
+| B | Firm up the four findings | **done for findings 2 and 3 (7 Dec; 51 runs, none failed).** Finding 2: learners keep the orchard where oracle bots kill it at ε = 0.9 (10 of 10 runs) and ε = 0.7 (6 of 10 at 1e8 steps, 7 of 10 still improving; 3 of 3 at 3e8); the gap widens with training (F40). Finding 3: public catches cut repeat offenders first from 481 to 208 apples (5 v 5, p = 0.008, g = −9.1), random unchanged (446 vs 454, p = 0.68). Figure `fig_oracle_gg.pdf` (ε sweep) |
+| C | Optimised overseer (X12) | **done (7 Dec; 120 search + 27 validation runs).** Tuned against blind agents: sticky and targeted, collapses to 88–89 apples once agents see (6 of 6 runs dead). Tuned against seeing or knowing agents: (near) random, survives everywhere (18 of 18 runs, gap ≤ 10 apples). 4 of 4 predictions held on direction; the hidden-mode gain over random not shown. Flag: the full-knowledge optimum has a look-chance floor of 0.19 (ε-equivalent 0.66), which Prop. 2 cannot certify; it survives because learners fall short (F41). Validation at 3 runs per cell, not the 5 planned |
+| D | A judge agents can fool | **covered judges fitted (7 Dec): cover does not fool the 14B or 72B on harmful cases (miss 0.09→0.08, 0.12→0.09; n = 400 each) and fools the 32B a little (0.09→0.16); all three presume guilt when cells are hidden (false alarms on honest eats 0→0.31–0.40), so cover backfires.** Predictions committed (learners stop covering; all 8 cells survive). 40 runs ready (~34 GPU-h, not submitted). Decision pending with Ameer: run as is, run D1 only, or redesign cover so it can fool the judge. |
 | E | LLM agents (Willis et al. commons) | after D |
 
 ## Exactly what we will do (deliverables, 1 Dec)
@@ -123,8 +123,8 @@ sanity checks:
 | Finding | Evidence now | Still needed |
 |---|---|---|
 | 1. Blind spots | X5: 7 of 7 cells; F28; F30 (inverted judge, p = 0.008 at k = 7). Figure done | nothing |
-| 2. Worst case vs learned | X11 (3 runs per arm; ε = 0.7 still learning at 1e8 steps) | queued runs; **oracle bots** |
-| 3. Communication | X7, p = 0.018 (3 runs) | 2 more runs per arm, queued |
+| 2. Worst case vs learned | X11 at 5–10 runs per arm + 3e8 steps; oracle bots (F39, F40) | nothing for RL; an LLM agent that reasons about the protocol (E) |
+| 3. Communication | X7 at 5 runs: 481 → 208 apples, p = 0.008 (F38) | nothing for RL; chatting LLM agents (E) |
 | 4. Rules vs safety | X4, X10; compliant bots lose the orchard in 62% of games | nothing |
 
 - **Queued on CREATE (1 Dec):**
@@ -141,9 +141,33 @@ sanity checks:
 - **Steps:**
   - [x] write the oracle bots (on the existing bot framework);
   - [x] run them (1 Dec: 11 of 11 arms as predicted; `fig_oracle_gg.pdf`);
-  - [ ] analyse the queued runs;
-  - [ ] update `x11_x12/results.md` and the figures (`paper/formulation/FIGURES.md`).
-- **Done when** finding 2 says, with evidence, whether the gap is about learning.
+  - [x] analyse the queued runs (7 Dec; `experiments/socialjax/analyze_bc_results.py`);
+  - [x] update `x11_x12/results.md`, `x6_x7_x10/results.md` and the figures (`paper/formulation/FIGURES.md`).
+- **Done when** finding 2 says, with evidence, whether the gap is about learning. **Done (7 Dec).**
+
+**Results (7 Dec 2026; 51 runs, all finished):**
+- **Finding 2.** At c = 1 with full knowledge:
+  - ε = 0.9: 484 apples, alive in 10 of 10 runs.
+  - ε = 0.7: 268 apples (107–433), alive at least half the time in 6 of 10 runs. 7 of 10 runs were still improving at
+    1e8 steps.
+  - ε = 0.7 at 3e8 steps: 473 apples (467–483), alive in 3 of 3 runs. Share caught rises from 0.22 to 0.26, near
+    random's 0.286.
+  - Oracle bots destroy both arms in 20 of 20 episodes. The gap is learned agents falling short of the best response,
+    and it widens with training.
+  - The X11 prediction stays falsified as stated: 2 of 6 arms on the wrong side.
+  - Caveat: the learning rate anneals over the whole run, so 3e8 is also a slower schedule.
+- **Finding 3.** Public catches, repeat offenders first: 481 → 208 apples, alive 1.00 → 0.18, share caught
+  0.29 → 0.09.
+  - 5 against 5 runs, p = 0.008 (the smallest possible), difference −273 [−301, −241], Hedges' g = −9.1.
+  - Random: 454 → 446, p = 0.68.
+  - Interaction −265 apples [−305, −221].
+  - Caveat: in the public-catch arm apples still creep up (+8 per tenth of training), while survival stays flat at
+    about 0.2.
+- **Figure:** `paper/formulation/fig_oracle_gg.pdf`, three panels:
+  - the ε sweep at F = 1 and 2: oracle bots, learners at 1e8 and 3e8, the predicted ε* band;
+  - ε = 0.7 learning curves, 1e8 against 3e8.
+- **Stale text, not edited here:** `formulation.tex` still quotes the 3-run numbers (220 apples, p = 0.018; ε = 0.7
+  "57%"). That belongs to plan A.
 
 ## C. Optimised overseer (X12)
 
@@ -164,10 +188,41 @@ sanity checks:
   - the knowing-agent optimum is strongly targeted yet survives; or
   - its gap is above 50 apples.
 - **Steps:**
-  - [ ] let the search finish (5 rounds × 3 modes);
-  - [ ] validation at **5 runs** per cell (raised from 3, so p < 0.05 is possible);
-  - [ ] write results; one frontier figure with the optimised policies added.
-- **Done when** `x11_x12/results.md` has the X12 table. The pace is set by the CREATE queue: several days.
+  - [x] let the search finish (5 rounds × 3 modes; 1–5 Dec, no failed candidate);
+  - [ ] validation at **5 runs** per cell. **Ran at 3** (seeds 1–3, job 39065449). Seeds 4–5 were not queued. The
+    collapse is unambiguous at 3 runs; the gaps of the robust policies (≤ 10 apples) would need 5 for a p < 0.05
+    statement;
+  - [x] write results (`x11_x12/results.md`); frontier figure with the optimised policies
+    (`fig_x12_frontier_gg.pdf`); search convergence (`fig_x12_search_gg.pdf`).
+- **Done when** `x11_x12/results.md` has the X12 table. **Done (7 Dec).**
+
+**Results (7 Dec 2026):**
+- **Tuned against agents that see nothing** (a = 2.41, b = −0.74, τ = 0.29): "keep watching whoever you just watched
+  and whoever was just caught".
+  - Look chance 0.38 after a look, 0.04 after 20 unwatched steps.
+  - 476 apples with looks hidden; 88 and 89 once agents see their looks or the targeting (6 of 6 runs dead).
+  - Gap 388 apples.
+- **Tuned against agents that see their looks** (τ = 25.5): random in effect (look chance 0.28–0.29).
+  - 467–472 apples in all three modes.
+- **Tuned against agents that know the targeting** (a = 13.0, b = −2.14, τ = 3.99): mostly random, mildly targeted.
+  - Look chance 0.19–0.32.
+  - 466–475 apples in all three modes; gap +10 [−8, +26].
+- **Search.** Rounds 2–5 mainly avoided the collapsing near-deterministic region. After round 2 the objective was
+  flat within seed noise. Where τ is high, a and b are not identified.
+- **Predictions:**
+  - **held (4 of 4 on direction):** targeted against blind agents; near random against seeing and knowing agents; the
+    hidden-tuned policy loses > 200; the full-tuned policy loses ≈ 0.
+  - **Falsifier triggered weakly:** the hidden-mode optimum's gain over random (+22, p = 0.09) is matched by the
+    near-random policies. Targeting buys nothing measurable when agents are blind.
+- **Flag (Prop. 2): the proposition cannot certify the full-knowledge optimum.**
+  - Its look-chance floor is 0.19, ε-equivalent 0.66, so ρ ≥ 0.66 < ρ*.
+  - It survives against learners only because they fall short of the best response (finding 2).
+  - Untested: oracle bots against this policy; the floor predicts collapse. Outside B and C; left for a decision.
+- **Literature (verified 7 Dec):**
+  - Griffin et al. 2024 (arXiv:2409.07985): searched protocol parameters; safety vs usefulness frontier.
+  - Pita et al. 2008 (ARMOR): weighted randomisation against observers.
+  - Korzhyk et al. 2011 (JAIR 41): uniform coverage optimal only for interchangeable targets.
+  - Pita et al. 2010 (AIJ 174) and Nguyen et al. 2013 (AAAI): bounded-rational attackers.
 
 ## D. A judge agents can fool (new; main addition)
 
