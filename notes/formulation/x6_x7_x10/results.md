@@ -59,3 +59,28 @@ information about sanctions reveals a targeting state just as `--reveal-state` d
 (alive 21%, not 0) fits a partial reveal: agents see who was caught, not each suspicion score. Random looks are
 immune, as Proposition 2 says. This answers the 13 Oct question on contagion: in this model, contagion through
 information happens only when the look policy is predictable.
+
+### X7 at 5 runs per arm (7 Dec 2026; seeds 4–5 from job 38996463)
+
+Script: `experiments/socialjax/analyze_bc_results.py` (numbers in `../x11_x12/bc_summary.json`). Tests: exact two-sided
+permutation test on the difference in means (all 252 splits of 5 against 5); Hedges' g; 95% bootstrap interval.
+
+| arm (k = 2, c = 1, looks hidden) | apples eaten (runs) | alive (runs) | share caught |
+|---|---|---|---|
+| repeat offenders first, catches hidden | 481 (470, 465, 487, 474, 508) | 1.00 | 0.29 |
+| repeat offenders first, **catches public** | **208** (181, 262, 216, 202, 179) | **0.18** (0.18, 0.24, 0.20, 0.12, 0.18) | **0.09** |
+| random, catches hidden | 454 (441, 466, 473, 450, 439) | 1.00 | 0.29 |
+| random, catches public | 446 (455, 471, 392, 482, 428) | 1.00 | 0.29 |
+
+**Both halves of the prediction still hold.** The two new runs land with the first three.
+- **Repeat offenders first, public against private catches.**
+  - Apples: −273, 95% interval [−301, −241], Hedges' g = −9.1, p = 0.008. That p is the smallest possible with 5 against
+    5 (2 of 252 splits, two-sided), down from 0.018 with 3 against 5.
+  - Orchard alive: 1.00 → 0.18. Share caught: 0.29 → 0.09.
+- **Random, public against private:** −8 apples [−40, +21], g = −0.26, p = 0.68. No effect.
+- **Interaction** (the public-catch effect under repeat offenders first, minus under random): −265 apples [−305, −221].
+
+**Caveat.** In the public-catch repeat-offenders runs apples are still creeping up at 1e8 steps: +8 per tenth of
+training on average, from −4 to +21 per run. The orchard-alive share has been flat at about 0.1–0.25 over the last half
+of training. Longer training could narrow the collapse somewhat, as it did for ε = 0.7 under full knowledge
+(`../x11_x12/results.md`). It has not been tested.

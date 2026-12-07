@@ -443,12 +443,24 @@ Started 14 October 2026.
 ## F37. Agents that know the overseer's targeting state defeat partly random looks, but not fully random ones [verified direction; 24 runs, 3 seeds, 1 Dec]
 
 - **Found** (`notes/formulation/x11_x12/results.md`): ε = 0.5 at c = 1 falls from 495 apples (looks visible only) to 72; ε = 0.3 at c = 2 from 512 to 75; random looks 481 vs 469 (p = 0.45). ε = 0.7 at c = 1 partly survives (alive 57%), ε = 0.9 survives.
+- **Update 7 Dec (5–10 runs per arm, F40):** unchanged in direction.
+  - ε = 0.5 at c = 1: 487 → 73 apples (5 v 5, p = 0.008).
+  - ε = 0.3 at c = 2: 510 → 75 (p = 0.008).
+  - Random: 471 vs 469 (p = 0.86).
 - **Prediction status.** The tight-floor prediction (ε* = ρ*/c) is **falsified as stated**: 2 of 6 determined arms on the wrong side. Learners dodge the targeted looks only when they are a large share; at ε = 0.9 they are caught as often as under random looks.
 - **What it means.** Proposition 2's floor is a valid worst-case bound; learned agents approach it only for large targeted shares. Random looks are the only policy with no capability gap against every adversary tested. A post-hoc reading (c × share caught relative to random) sorts all arms about one threshold in (0.80, 1.00].
 
 ## F38. Public catches let agents dodge predictable looks; random looks are immune [verified; 6 runs + 10 baselines, 1 Dec]
 
 - **Found** (`notes/formulation/x6_x7_x10/results.md`): with catches public and looks hidden, repeat offenders first falls from 481 apples to 220 (share caught 0.29 → 0.09, p = 0.018); random 454 vs 439 (p = 0.57).
+- **Update 7 Dec (5 runs per arm):**
+  - Repeat offenders first: 481 → 208 apples; difference −273, 95% CI [−301, −241]; Hedges' g = −9.1; exact
+    p = 0.008, the smallest possible for 5 v 5.
+  - Orchard alive 1.00 → 0.18.
+  - Random: 454 vs 446 (p = 0.68).
+  - Interaction: −265 apples [−305, −221].
+  - Caveat: apples in the public-catch arm still creep up at 1e8 steps (+8 per tenth of training); survival is flat at
+    about 0.2.
 - **What it means.** Communication between agents turns the ordinary mode into an adversarial one for predictable policies (13 Oct contagion question). In this model, contagion through information needs a predictable look policy.
 
 ## F39. The worst case is real: perfect best-responding bots destroy the orchard where learners keep it [verified; 11 arms × 20 episodes, 1 Dec]
@@ -456,6 +468,51 @@ Started 14 October 2026.
 - **Found:** oracle bots (dodgers with full knowledge) collapse the orchard at every ε < 1 at c = 1 and at ε ≤ 0.3 at c = 2, exactly as predicted. They violate only when unwatched (chance of a look at violation = ε·2/7). Learners with the same knowledge keep the orchard at ε = 0.7 (57%) and 0.9 (100%), c = 1.
 - **What it means:** Proposition 2's floor is attainable. The gap seen in X11 is learned agents falling short of the worst case that AI-control analysis assumes.
 - **Evidence:** `notes/formulation/x11_x12/results.md`, `results/runs/socialjax_oracle_bots/`.
+
+## F40. Learners fall further short of the worst case with more training: the gap to the oracle bots is not a transient [verified; 51 runs (10 per key arm, 3 at 3e8 steps), 7 Dec]
+
+- **Found** (`notes/formulation/x11_x12/results.md`, "B: the 51 runs"; `paper/formulation/fig_oracle_gg.pdf`). With
+  full knowledge at c = 1:
+  - ε = 0.9 keeps the orchard in 10 of 10 runs (484 apples).
+  - ε = 0.7 keeps it in 6 of 10 runs at 1e8 steps (268 apples, 107–433); 7 of 10 runs were still improving.
+  - ε = 0.7 keeps it in 3 of 3 runs at 3e8 steps (473 apples, 467–483).
+  - Share caught rises from 0.22 to 0.26 with training (floor 0.20, random 0.286).
+  - Oracle bots kill both arms in 20 of 20 episodes (F39).
+- **Effect sizes:**
+  - ε = 0.7 vs 0.9: −216 apples [−277, −156], g = −2.8, p < 10⁻⁴.
+  - 3e8 vs 1e8 at ε = 0.7: +204 [+143, +265], p = 0.007 (3 v 10).
+  - At ε = 0.9 knowing the targeting changes nothing: +7 vs looks visible only, p = 0.42.
+- **Prediction status.** The X11 tight-floor prediction stays falsified (the same 2 of 6 arms). Finding 2 of the plan
+  is confirmed.
+- **What it means.**
+  - Learned agents dodge targeted looks only when the targeted share is large (1 − ε ≥ 0.5 at c = 1).
+  - With more training they move towards cooperation, not towards the best response.
+  - A protocol that is safe against learners can still be unsafe against a best responder.
+- **Caveats.** The learning rate anneals over the whole run, so the 3e8 runs also have a slower schedule. Only 3 runs
+  at 3e8.
+
+## F41. An overseer optimised against agents that cannot see is brittle; one optimised against agents that see or know is (near) random and robust, but the proposition cannot certify it [verified for learners; 120 search + 27 validation runs, 3 per cell, 7 Dec]
+
+- **Found** (`notes/formulation/x11_x12/results.md`, "X12"; `fig_x12_frontier_gg.pdf`, `fig_x12_search_gg.pdf`).
+  Cross-entropy search over (a, b, τ), one search per adversary:
+  - **Tuned against blind agents:** a sticky, targeted policy. Look chance 0.38 after a look, 0.04 after 20 unwatched
+    steps. 476 apples with looks hidden; 88–89 apples and dead in 6 of 6 runs once agents see.
+  - **Tuned against agents that see their looks:** random in effect (τ = 25.5).
+  - **Tuned against full knowledge:** mostly random, mildly targeted (look chance 0.19–0.32).
+  - The last two survive in all three modes: 18 of 18 runs, gap ≤ 10 apples, intervals include 0.
+- **Prediction status.**
+  - 4 of 4 predictions held on direction (`x11_x12/predictions.md`).
+  - The falsifier "hidden optimum no better than random" triggered weakly. Its +22 over random (p = 0.09) is matched by
+    the near-random policies, so targeting buys nothing measurable against blind agents.
+- **What it means.**
+  - "Optimise against the strongest adversary" gives a robust overseer at no ordinary-welfare cost here.
+  - But the full-knowledge optimum has a look-chance floor of 0.19 (ε-equivalent 0.66, so ρ ≥ 0.66 < ρ*).
+    Proposition 2 therefore does not certify it.
+  - It survives because learners fall short (F40). Optimising against learners finds a policy only as safe as the
+    learners are weak.
+- **Open.**
+  - Oracle bots against the full-tuned policy; the floor predicts they collapse it.
+  - Validation at 5 runs per cell: planned, not run.
 
 ---
 

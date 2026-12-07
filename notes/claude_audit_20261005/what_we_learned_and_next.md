@@ -1,5 +1,21 @@
 # What we have learned, and what should come next
 
+## Update 22, 7 December 2026: findings 2 and 3 firmed up; optimised overseer (X12) done
+
+- **Finding 2** (F40): learners keep the orchard where oracle bots kill it. At ε = 0.9 that is 10 of 10 runs; at
+  ε = 0.7, 6 of 10 runs at 1e8 steps and 3 of 3 at 3e8. The gap widens with training.
+- **Finding 3** (F38 update): public catches cut repeat offenders first from 481 to 208 apples at 5 runs (p = 0.008).
+  Random is unchanged.
+- **X12** (F41):
+  - The overseer optimised against blind agents is sticky and collapses once agents see.
+  - Optimised against seeing or knowing agents, it is near random and survives everywhere.
+  - Proposition 2 cannot certify the knowing-tuned one (floor 0.19). It survives because learners fall short.
+- **Next (needs a decision; outside B and C):**
+  - oracle bots against the knowing-tuned policy;
+  - X12 validation seeds 4–5;
+  - update the `formulation.tex` numbers (plan A).
+- **Costs:** no Ollama tokens; analysis only.
+
 ## Update 21, 1 December 2026: formulation experiments, judge capability, full-knowledge adversary, public catches
 
 - **Formulation experiments** (F35; 29 Nov): ρ* ∈ (0.91, 0.97]; spread costs welfare at equal ρ; full enforcement kills Clean Up; regional budgets must follow headcount.

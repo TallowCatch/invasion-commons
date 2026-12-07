@@ -59,7 +59,9 @@ One page for the budgeted-overseer work: an overseer that can only check a few a
 | 37 | **Headcount-proportional regional budgets recover the central overseer (Prop 5.12)** | 4 regions: 472 apples (central 454; equal 76; largest remainder 314) | solid (12 runs) | same |
 | 38 | **A judge's size matters only through its miss rate on harmful violations (Cor. 5.8; Yali's "smaller overseer")** | Qwen2.5 3B/7B/14B/32B judges: 6 of 6 determined cells on the predicted side; 14B ≈ 32B on survival (welfare 326 vs 289 at c = 2); 3B useless at any sanction; ρ* narrowed to (0.91, 0.97] | solid (30 runs; the 72B, predicted from its miss rate before its runs, matches 14B/32B: dies at c = 1, 312 apples at c = 2) | `formulation/x5_capability/results.md` |
 | 39 | **Agents that know the overseer's targeting state defeat partly random looks; fully random looks lose nothing (Prop 2; X11)** | ε = 0.5 at c = 1: 495 → 72 apples; ε = 0.3 at c = 2: 512 → 75; random 481 vs 469. Predicted tight floor failed at ε = 0.7 (partial) and 0.9 (survives): learners dodge targeted looks only when they are a large share; ε = 0.7 not converged at 1e8 (still improving) | direction solid (24 runs, 3 seeds); the tight-floor prediction falsified | `formulation/x11_x12/results.md` |
-| 40 | **Public catches make predictable looks dodgeable; random looks are immune (§5.8; contagion through information; X7)** | repeat offenders first 481 → 220 apples, share caught 0.29 → 0.09 (p = 0.018); random 454 vs 439 (p = 0.57) | solid (6 runs + 10 baselines) | `formulation/x6_x7_x10/results.md` |
+| 40 | **Public catches make predictable looks dodgeable; random looks are immune (§5.8; contagion through information; X7)** | repeat offenders first 481 → 208 apples, alive 1.00 → 0.18, share caught 0.29 → 0.09 (5 v 5, p = 0.008, g = −9.1); random 454 vs 446 (p = 0.68) | solid (10 runs + 10 baselines; 7 Dec) | `formulation/x6_x7_x10/results.md` |
+| 41 | **Learners fall further short of the worst case with more training (finding 2; F40)** | full knowledge, c = 1: ε = 0.9 alive in 10 of 10 runs; ε = 0.7 in 6 of 10 at 1e8 (7 still improving) and 3 of 3 at 3e8 (473 apples); oracle bots kill both in 20 of 20 episodes | solid (51 runs; 3e8 arm 3 runs) | `formulation/x11_x12/results.md` |
+| 42 | **Optimised overseer (X12; F41): tuned against blind agents it is sticky and collapses once agents see; tuned against seeing or knowing agents it is (near) random and robust** | blind-tuned: 476 hidden, 88–89 and dead when agents see; seeing/knowing-tuned: 466–475 in every mode (gap ≤ 10). The full-knowledge optimum is mildly targeted (look chance 0.19–0.32): Prop. 2 cannot certify it; it survives because learners fall short | solid for learners (147 runs; validation 3 per cell) | `formulation/x11_x12/results.md` |
 
 **Caveat on findings 12–16 and the 159 decentralised GPU runs (found 22 Nov).** In the current regional overseer (`overseer/socialjax/decentralised.py`), an agent's record of its last w steps travels with it, and any overseer's check reads all of it, including steps spent in other regions. So these results are for regional overseers that hand records over to each other for free. They measure only the loss from checks being in the wrong place, not the loss from evidence left behind when an agent crosses a boundary. The latter (the formulation's P_0 and claim D1) needs the local-records overseer being built on branch `claude/locality-scale`.
 
@@ -130,7 +132,7 @@ So far cost is counted in checks per game: 1 check per step is 1,000 checks a ga
 
 | What | Runs | Job |
 |---|---|---|
-| X12 optimised overseer: CEM driver (3 modes × 5 generations × 8 candidates, then 27 validation runs) | ~147 | driver 38979616; generation 1 array 38983906 (11 of 24 done at 16:00, 1 Dec) |
+| Nothing from B or C: the 51 B runs and X12 (search and validation) are done and analysed (7 Dec) | – | – |
 
 Stages 2–3, the mistakes test, the 40 LLM-inspector runs, the Coins list and the trained-agent locality job are done (as of 23 Nov).
 
@@ -143,6 +145,14 @@ Nodes comp035 and comp040 have broken GPUs and are excluded.
 - **The plan for using both testbeds:** `phd_plan/2026-11-21_way_forward.md` (written 21 Nov).
 
 ## Log
+
+- **7 Dec (B and C).** The 51 queued runs and X12 analysed.
+  - Finding 2 firmed up: learners keep the orchard at ε = 0.9 (10 of 10) and ε = 0.7 (6 of 10 at 1e8, 3 of 3 at 3e8),
+    where oracle bots kill it (finding 41).
+  - Finding 3 at 5 runs: 481 → 208 apples, p = 0.008 (finding 40).
+  - X12 (finding 42): the blind-tuned overseer collapses once agents see; the seeing- and knowing-tuned ones are near
+    random and robust. Prop. 2 cannot certify the knowing-tuned one.
+  - Figures: `fig_oracle_gg.pdf`, `fig_x12_frontier_gg.pdf`, `fig_x12_search_gg.pdf`.
 
 - **1 Dec (oracle bots).** Plan B: oracle bots match the prediction in 11 of 11 arms. The worst case is real; learners fall short of it (F39, `fig_oracle_gg.pdf`). Next: D (a judge agents can fool).
 
