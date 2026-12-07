@@ -64,3 +64,28 @@ Each mode's best policy is then retrained at 1e8 steps with 3 seeds, and **evalu
 - **X12:** 3 modes × 40 candidates at 5e7 steps (about 60 normal runs), plus 27 validation runs.
 - **Total:** about 110 normal-run equivalents, about 75 GPU-hours. Our CREATE priority is low, so expect several days.
 - **What X12 is and isn't:** a search within a stated policy family (as Griffin et al. search parameterised protocols), not a learned neural overseer co-trained with the agents. That stays future work.
+
+## Oracle bots against the X12 optima (prediction written 7 Dec 2026, before running)
+
+**Why.** The full-knowledge optimum survives learners in every mode, but its least-watched agent has a look chance of
+about 0.19, below the c = 1 threshold. Proposition 2's floor says a best responder should break it (flagged in
+`results.md`, C).
+
+**Setup.** As F39: 7 `dodger` bots with full knowledge (reveal_checks + reveal_state), k = 2, P = 3.5 apples per catch
+(c = 1), 20 episodes per arm; a bot violates when its exact look chance (`check_prob`) is below 0.999 / P = 0.2854.
+Arms: the hidden-, visible- and full-mode X12 policies (exact a, b, τ from `x12_validation.tsv`), plus random
+(control, F39: survives) and 7 restrained bots per arm (control).
+
+**Predictions.**
+1. **Full-mode optimum (a = 13.0, b = −2.14, τ = 3.99): the orchard dies** in most episodes. Look chances run
+   0.19–0.32, so at most steps some agents sit below 0.2854 and violate.
+2. **Hidden-mode optimum: dies** (look chance down to 0.04 after 20 unwatched steps).
+3. **Visible-mode optimum (τ = 25.5, look chance 0.28–0.29): dies or is badly damaged.** It is near-uniform but not
+   uniform, and uniform random (2/7 = 0.2857) is itself a knife-edge just above 0.2854. Any spread leaves some agents
+   below the threshold at each step.
+4. **Random: survives** (as in F39). **Restrained bots: survive everywhere.**
+
+**Falsified if** the full-mode optimum keeps the orchard alive in at least half the episodes with oracle bots.
+
+**If it holds:** the searched optimum's robustness against learners is a property of the learners (finding 2), not
+a guarantee. Searching against learners finds policies only as safe as the learners are weak.
