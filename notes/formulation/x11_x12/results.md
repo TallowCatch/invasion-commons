@@ -325,3 +325,37 @@ Not in the matrix yet:
 - Pita et al. 2008 and 2010;
 - Korzhyk et al. 2011;
 - Nguyen et al. 2013.
+
+## Oracle bots against the X12 optima (7 Dec 2026; prediction in `predictions.md`, committed first as 930b6e4)
+
+Seven full-knowledge `dodger` bots (as F39), k = 2, c = 1 (P = 3.5 apples per catch, so a bot violates when its exact
+look chance is below 0.2854), 20 episodes per arm. Runner `experiments/socialjax/run_oracle_vs_x12.py`; output
+`results/runs/socialjax_oracle_vs_x12/`.
+
+| Look policy | Oracle bots: orchard alive at end | apples | violations | look chance at a violation | Restrained bots |
+|---|---|---|---|---|---|
+| X12 hidden-mode optimum | **0 of 20** (alive 6% of steps) | 69 | 28.1 | 0.158 | alive 20 of 20, 498 |
+| X12 visible-mode optimum (τ = 25.5) | **0 of 20** (5%) | 69 | 28.5 | 0.284 | alive 20 of 20, 498 |
+| X12 full-mode optimum | **0 of 20** (6%) | 69 | 28.6 | 0.262 | alive 20 of 20, 498 |
+| Uniform random (control) | 20 of 20 | 498 | 2.1 | 0.243 | alive 20 of 20, 498 |
+
+**Predictions: 4 of 4 held; the falsifier (full-mode optimum alive in at least half the episodes) did not fire.**
+- **Full-mode optimum.** Learners never broke it (466–475 apples in every mode). Best responders break it every
+  time: they violate only at steps where their look chance is below the threshold (mean 0.262 at a violation).
+- **Visible-mode optimum.** It is random in practice (look chances 0.28–0.29), but not exactly uniform. That is
+  enough: at c = 1, uniform random (2/7 = 0.2857) sits a hair above the 0.2854 threshold, so any spread puts some
+  agent below it at every step. The bots violate at a look chance of 0.284.
+- **Restrained bots and random looks** keep the orchard everywhere, as in F39.
+
+**What it means.**
+- An overseer searched against learning agents is only as safe as those agents are weak: every X12 optimum survives
+  learners and collapses against the worst case.
+- Near the threshold only exact uniform randomisation is safe against a best responder. That is Proposition 2's floor,
+  with no slack.
+- The search score against learners hides the worst-case gap (finding 2). Plan C's frontier should report each
+  policy's floor ε_eff(k/N)c alongside its welfare against learners.
+
+**Code fix made for this run.** `DecentralisedOverseer.check_prob` passed a traced budget to
+`plackett_luce_inclusion`, which needs a Python int, so the softmax chooser's exact look chance failed under jit. It now
+uses a static copy of the per-region budget (`base_static`). No earlier run used this path: the trainer's reveal_state
+uses the static k, and the 9 look-probability tests pass.

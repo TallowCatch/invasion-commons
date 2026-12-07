@@ -517,3 +517,19 @@ Started 14 October 2026.
 ---
 
 *Index entry:* this file is referenced from `what_we_learned_and_next.md` and from Ameer's Claude memory.
+
+## F42. Every optimised overseer that survives learners collapses against best responders; only exact uniform randomisation is safe at the threshold [verified; 4 policies × 20 episodes, oracle bots, 7 Dec]
+
+- **Found** (`notes/formulation/x11_x12/results.md`, "Oracle bots against the X12 optima"; prediction committed first):
+  - the X12 optima for the hidden, visible and full modes all lose the orchard in 20 of 20 episodes to seven
+    full-knowledge best-responding bots (69 apples);
+  - uniform random survives 20 of 20 (498);
+  - the full-mode optimum had survived learners in every mode (466–475 apples);
+  - even the near-random visible-mode optimum (τ = 25.5) fails, because at c = 1 any spread around 2/7 pushes some
+    agent below the 0.2854 threshold.
+- **What it means.**
+  - Searching an overseer against learners finds policies only as safe as the learners are weak (finding 2, now for
+    optimised overseers).
+  - Proposition 2's floor is tight with no slack.
+  - Report each searched policy's worst-case floor, not only its score against learners.
+

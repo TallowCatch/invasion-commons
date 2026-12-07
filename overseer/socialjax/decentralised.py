@@ -188,6 +188,7 @@ class DecentralisedOverseer:
         if config.region_alloc != "fixed":  # any region may hold every agent, so may need all k checks
             self.kmax = (min(config.k, self.n),) * self.R
         self.base = jnp.asarray(base, jnp.int32)
+        self.base_static = tuple(int(b) for b in base)  # Python ints, for code that needs a static k (Plackett-Luce)
         self.lookback = int(rules.lookback)
         w, L = config.window, self.lookback
         ages = np.arange(w)
@@ -399,7 +400,7 @@ class DecentralisedOverseer:
                 return self.cfg.mixed_eps * flat + (1 - self.cfg.mixed_eps) * targeted
 
             if alloc == "fixed":
-                b = self.base[r]
+                b = self.base_static[r]  # static: plackett_luce_inclusion needs a Python int under jit
                 p_r = chance(b) if not self.extra else (1 - share) * chance(b) + share * chance(b + 1)
             else:
                 p_r = (1 - up[r]) * chance(floor[r]) + up[r] * chance(floor[r] + 1)
