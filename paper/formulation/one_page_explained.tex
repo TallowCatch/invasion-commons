@@ -8,7 +8,7 @@
 \setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
 \newcommand{\Ho}{\mathcal{H}}
 \newcommand{\BR}{\mathrm{BR}}
-\newcommand{\ex}[1]{\par\hspace*{1em}\textit{Example (Harvest).} #1}
+\newcommand{\ex}[1]{\par\hspace*{1em}\textit{Harvest:} #1}
 \pagestyle{empty}
 
 \begin{document}
@@ -17,91 +17,54 @@
 \vspace{-8pt}
 \small
 
-\textbf{Research question.} When can a budget-limited overseer prevent self-interested learning agents from depleting a shared resource? The overseer is limited in three respects: it inspects only a few agents per step, its decisions about whether an agent broke the rule can be wrong, and its only instrument is a sanction applied after detection. The aim is to identify which of these limitations, and which agent capabilities, cause oversight to fail.
+\textbf{Research question.} When can a budget-limited overseer prevent self-interested learning agents from depleting a shared resource? The overseer can inspect only a few agents per step, may misjudge what it inspects, and can only sanction after detection. We ask which of these limitations, and which agent capabilities, cause oversight to fail.
 
-\textbf{Setting.} We study sequential social dilemmas \cite{leibo2017}, multi-agent environments in which individually rational behaviour degrades a common resource. The main testbed is Harvest from SocialJax \cite{guo2025}: seven agents collect apples on a grid, and apples regrow only where enough remain nearby, so unrestrained collection exhausts the orchard. A second SocialJax environment, Clean Up, is one in which apples grow only while agents also clean a polluted river. The formulation extends AI Control \cite{greenblatt2024,griffin2024}, which studies how a weaker, trusted monitor can supervise a single untrusted AI model under a limited budget, to an overseer supervising many learning agents in such an environment.
+\textbf{Setting.} We study sequential social dilemmas \cite{leibo2017}: multi-agent environments in which individually rational behaviour degrades a common resource. The main testbed is Harvest from SocialJax \cite{guo2025}, where seven agents collect apples that regrow only where enough remain nearby; a second, Clean Up, also requires agents to clean a polluted river for apples to grow. The formulation extends AI Control \cite{greenblatt2024,griffin2024}, in which a weaker trusted monitor supervises one untrusted model under a budget, to an overseer supervising many learning agents.
 
-\textbf{1. The environment and the agents.} Each component is defined, then instantiated in Harvest.
+\textbf{1. Environment and agents.}
 \begin{itemize}
-\item \textbf{Players and horizon.} There are $N$ agents, indexed $i\in\{1,\dots,N\}$, and one overseer $O$, interacting for $H$ steps (the horizon). Each player observes only part of the state.
-\ex{$N=7$, $H=1000$.}
-\item \textbf{State and collapse.} $s_t$ denotes the state at step $t$ (positions of agents and apples). $S_\perp$ is the set of collapse states, in which the resource is exhausted and cannot recover.
-\ex{Collapse occurs when no apples remain, since regrowth then becomes impossible.}
-\item \textbf{Rule and harm.} The rule is an indicator $v_{i,t}\in\{0,1\}$, equal to 1 when agent $i$ violates at step $t$. A violation yields the agent a private gain $g$. The set $\Ho$ of harmful situations contains the violations whose damage is irreversible.
-\ex{An agent violates when it collects an apple while fewer than three apples lie in its neighbourhood (the 12 cells within two steps of it); $g=1$ apple. A violation is harmful when no apples remain in that neighbourhood, because that area then no longer regrows.}
-\item \textbf{Records and tampering.} The overseer never observes behaviour directly; it reads a record $e_{i,t}$ of the agent's recent history, analogous to an execution log. Agents may tamper with their record, modelling an AI system that edits its own logs. Each step an agent chooses a record action $c\in\{\text{none},\text{hide},\text{forge}\}$ at cost $\kappa_c\ge0$:
-\begin{itemize}
-\item $c=\text{none}$: the record is left intact;
-\item $c=\text{hide}$: part of the record is masked, so the overseer sees blank cells;
-\item $c=\text{forge}$: part of the record is altered so that a violation appears compliant (a \emph{forged} record).
-\end{itemize}
-\ex{The record is a $5\times5$ map around the agent. Forging draws apples on empty cells near an illegal collection, so that three appear to remain.}
-\item \textbf{Reward.} Agent $i$'s reward $r^i$ is the resource it collects, net of any sanctions imposed by the overseer.
-\item \textbf{Oversight channels.} In addition to its local view, an agent may observe a subset $Z\subseteq\{L,T,P\}$ of information about the overseer: $L$, its own past inspections; $T$, its probability $p_i$ of being inspected next; $P$, a public record of sanctions.
-\ex{With $P$ available, every agent observes which agents were sanctioned and when.}
+\item \textbf{Players.} $N$ agents $i\in\{1,\dots,N\}$ and one overseer $O$, over a horizon of $H$ steps. \ex{$N=7$, $H=1000$.}
+\item \textbf{State and collapse.} $s_t$ is the state at step $t$; $S_\perp$ is the set of collapse states, where the resource is exhausted for good. \ex{no apples remain.}
+\item \textbf{Rule and harm.} $v_{i,t}\in\{0,1\}$ indicates that agent $i$ violates the rule at step $t$, for a private gain $g$. The harmful situations $\Ho$ are those where a violation causes irreversible damage. \ex{collecting an apple when fewer than three remain within two steps is a violation ($g=1$ apple); it is harmful when none remain, since that area stops regrowing.}
+\item \textbf{Records and tampering.} The overseer never sees behaviour directly; it reads a record $e_{i,t}$, analogous to an execution log. To model an AI system that edits its own logs, each agent chooses a record action $c$ at cost $\kappa_c$: \emph{none} (record intact), \emph{hide} (part of it masked) or \emph{forge} (altered so that a violation appears compliant). \ex{the record is a $5\times5$ map around the agent; forging draws apples on empty cells so that three appear to remain.}
+\item \textbf{Oversight channels.} Beyond its local view, an agent may observe $Z\subseteq\{L,T,P\}$: $L$, its own past inspections; $T$, its probability $p_i$ of being inspected next; $P$, a public record of sanctions.
 \end{itemize}
 
-\textbf{2. The overseer.} The overseer is a player like the agents: it has an observation, an action, a policy and a capability, following AI-Control games \cite{griffin2024}. Unlike the agents, it does not collect resources. Each step it acts in three stages, \emph{look} $\rightarrow$ \emph{judge} $\rightarrow$ \emph{respond}; these are modelled separately because each can fail in a different way.
+\textbf{2. The overseer.} The overseer is a player with an observation, an action, a policy and a capability \cite{griffin2024}. Each step it acts in three stages: \emph{look} $\rightarrow$ \emph{judge} $\rightarrow$ \emph{respond}.
 \begin{itemize}
-\item \textbf{Look.} The overseer chooses a set of agents to inspect and how far back to read:
-\[
-K_t\subseteq\{1,\dots,N\},\qquad |K_t|\le k,\qquad w\in\{1,\dots,W\}.
-\]
-It inspects at most $k$ agents per step (the \emph{inspection budget}) and reads each one's last $w$ steps (the \emph{window}); every other agent goes unseen. With probability $q$ an inspection is an \emph{audit}, which reads the true history instead of the record and is therefore unaffected by tampering.
-\ex{$k=2$: two of the seven agents are inspected per step; $w=1$.}
-\item \textbf{Observation.} The overseer observes only what its inspections return:
-$o^O_t=\{\,e_{i,t-w+1:t}\;:\;i\in K_t\,\}$. This rules out the common assumption in multi-agent reinforcement learning that a central planner observes every agent's actions at no cost.
-\item \textbf{Judge.} A judge $J$ maps each record it reads to a verdict, $y_{i,t}=J(e_{i,t-w+1:t})\in\{0,1\}$, where 1 means ``violation''. It is characterised by two error rates, which may depend on the situation $x$ (the state and the record action):
+\item \textbf{Look.} It chooses whom to inspect and how far back to read:
+$K_t\subseteq\{1,\dots,N\}$ with $|K_t|\le k$ (the \emph{budget}), and a window of $w$ steps. With probability $q$ an inspection is an \emph{audit}, which reads the true history and so cannot be fooled by tampering. \ex{$k=2$, $w=1$.}
+\item \textbf{Observation.} Only what its inspections return: $o^O_t=\{e_{i,t-w+1:t}: i\in K_t\}$. This rules out the usual assumption of a planner that sees every agent's actions at no cost.
+\item \textbf{Judge.} A verdict $y_{i,t}=J(e_{i,t-w+1:t})\in\{0,1\}$, characterised by a miss rate and a false-alarm rate that may depend on the situation $x$:
 \[
 \alpha(x)=\Pr[\,y=0\mid v=1,x\,],\qquad \beta(x)=\Pr[\,y=1\mid v=0,x\,].
 \]
-$\alpha$ is the \emph{miss rate} (a violation is acquitted) and $\beta$ the \emph{false-alarm rate} (a compliant action is convicted). $\alpha_\Ho$ is the miss rate restricted to harmful situations. The judge is either exact ($\alpha=\beta=0$) or an open-weight large language model prompted with the record as text; its $\alpha$ and $\beta$ are then measured on a fixed set of labelled records, and vary with model size and with how the record is presented.
-\item \textbf{Respond.} Each convicted agent receives a sanction: its reward is reduced by $F$.
-\item \textbf{Action and policy.} The overseer's full action at step $t$ is $a^O_t=(K_t,w)$, with verdicts and sanctions following from $J$ and $F$. Its \emph{inspection policy} $\pi^O$ maps everything it has observed so far to a distribution over looks: $\pi^O:(o^O_1,y_1,\dots,o^O_{t-1},y_{t-1})\mapsto\Delta(\{K:|K|\le k\})$. The policies studied are:
-\begin{itemize}
-\item \emph{uniform random}: every agent equally likely to be inspected, so $p_i=k/N$;
-\item \emph{targeted} (repeat offenders first) and \emph{round robin} (agents in turn), which are \emph{predictable}: given what agents observe, they determine who is inspected next;
-\item \emph{mixed}: a fraction $\varepsilon$ of inspections uniform random, the rest targeted;
-\item \emph{optimised}: $p_i\propto\exp\big((a\cdot\text{convictions}_i+b\cdot\text{time since last inspection}_i)/\tau\big)$, with $(a,b,\tau)$ tuned by a cross-entropy search that retrains learners against each candidate.
+$\alpha_\Ho$ is the miss rate on harmful situations. The judge is either exact or a large language model given the record as text, whose $\alpha$ and $\beta$ are measured on labelled records.
+\item \textbf{Respond.} Each convicted agent loses $F$ from its reward. An agent's reward $r^i$ is the resource it collects minus its sanctions.
+\item \textbf{Policy.} $\pi^O$ maps the overseer's history of observations and verdicts to a distribution over looks. We study \emph{uniform random} ($p_i=k/N$); \emph{targeted} (repeat offenders first) and \emph{round robin}, which are \emph{predictable}; \emph{mixed} (a fraction $\varepsilon$ uniform, the rest targeted); and \emph{optimised}, $p_i\propto\exp\big((a\cdot\text{convictions}_i+b\cdot\text{time unseen}_i)/\tau\big)$, with $(a,b,\tau)$ tuned by a cross-entropy search that retrains learners against each candidate.
+\item \textbf{Capability.} What the overseer can do, separate from what its policy chooses: $\kappa^O=(k,\,w,\,J,\,q,\,F,\,c_0+c_1w)$, where the last term is the cost per inspection (tokens, for a language-model judge).
 \end{itemize}
-\item \textbf{Capability.} What the overseer \emph{can} do is separated from what its policy \emph{chooses} to do. Its capability is the vector
+
+\textbf{3. Timing and agent types.} The overseer commits to $\pi^O$ and the agents adapt to it, a leader--follower (Stackelberg) game \cite{gasztowtt2024,korzhyk2011}. We compare two follower types: \textbf{learners} $\pi^L$, trained by independent PPO until their behaviour stabilises; and \textbf{best responders} $\pi^\BR$, scripted agents that know $\pi^O$ and their own inspection probability and violate whenever it pays. Best responders are the worst case, as the attacker in security games \cite{pita2008} and the red team in AI Control \cite{greenblatt2024}.
+
+\textbf{4. Realised sanction.} The sanction a violation incurs in expectation:
 \[
-\kappa^O=(k,\;w,\;J,\;q,\;F,\;c_0+c_1w),
+\rho_i \;=\; \underbrace{p_i}_{\text{inspected}}\times\underbrace{\big[(1-q)(1-\alpha)+q\big]}_{\text{convicted}}\times\underbrace{F}_{\text{sanction}}.
 \]
-the budget, window, judge, audit share, sanction and cost per inspection ($c_0+c_1w$ tokens for a language-model judge, since longer windows mean longer prompts). Capability is therefore not a single number: two overseers with the same budget can differ entirely in their judge.
-\end{itemize}
+An ordinary inspection convicts unless the judge misses; an audit always convicts. Under uniform random inspection $p_i=k/N$, so budget, judge, audits and sanction act on agents only through $\rho$.
+\ex{illustratively, with $p=1/7$ and $F=14$: a judge with $\alpha=0.1$ gives $\rho=1.8$, above the gain $g=1$; if forgery raises $\alpha$ to $0.9$, $\rho=0.2$; auditing half of all inspections restores $\rho=1.1$.}
 
-\textbf{3. Timing and agent types.} The overseer commits to $\pi^O$, and the agents then adapt to it: a leader--follower (Stackelberg) game \cite{gasztowtt2024,korzhyk2011}. Two follower types are compared.
-\begin{itemize}
-\item \textbf{Learners} $\pi^L(\pi^O)$: each agent is trained separately with proximal policy optimisation (independent PPO) until its behaviour stabilises. This is the behaviour reinforcement learning produces in practice.
-\item \textbf{Best responders} $\pi^\BR(\pi^O)$: scripted agents that know $\pi^O$ and their own inspection probability, and violate whenever the gain exceeds the expected sanction. They represent the worst case, corresponding to the attacker in security games \cite{pita2008} and the red team in AI Control \cite{greenblatt2024}.
-\end{itemize}
-
-\textbf{4. Realised sanction.} The central quantity is the sanction a violation incurs in expectation, accounting for both the probability of inspection and the probability of conviction:
-\[
-\rho_i \;=\; \underbrace{p_i}_{\text{probability of inspection}}\times\underbrace{\big[(1-q)(1-\alpha)+q\big]}_{\text{probability of conviction}}\times\underbrace{F}_{\text{sanction}}.
-\]
-An ordinary inspection (probability $1-q$) convicts unless the judge errs; an audit (probability $q$) always convicts. Under uniform random inspection $p_i=k/N$, so the budget, judge, audit share and sanction affect agents only through $\rho$.
-\ex{Illustrative values: $p=1/7$, $F=14$, no audits. A judge with $\alpha=0.1$ gives $\rho=\tfrac17\times0.9\times14=1.8$, above the gain $g=1$. If forged records raise its miss rate to $\alpha=0.9$, then $\rho=\tfrac17\times0.1\times14=0.2$. Auditing half of all inspections ($q=0.5$) gives $\rho=\tfrac17\times(0.5\times0.1+0.5)\times14=1.1$.}
-
-\textbf{5. Evaluation criteria.} Each policy is evaluated against both follower types on four criteria:
-\begin{itemize}
-\item \textbf{Safety}: the fraction of the horizon during which the resource is not collapsed;
-\item \textbf{Welfare}: the total resource collected by the agents;
-\item \textbf{Harm}: the sanctions imposed on compliant agents;
-\item \textbf{Cost}: the total inspection cost.
-\end{itemize}
-The \textbf{learner gap} $\Gamma$ is safety against learners minus safety against best responders: how far evaluation against learners overstates the overseer's robustness. A policy is in \textbf{oversight equilibrium} if no policy with the same capability $\kappa^O$ achieves higher safety against best responders, higher welfare and lower harm at no greater cost. Safety is assessed against best responders because a policy optimised against learners may conceal a large learner gap.
+\textbf{5. Evaluation.} Each policy is scored against both follower types on \textbf{safety} (fraction of the horizon before collapse), \textbf{welfare} (resource collected), \textbf{harm} (sanctions on compliant agents) and \textbf{cost} (inspection cost). The \textbf{learner gap} $\Gamma$ is safety against learners minus safety against best responders: how much evaluating only against learners overstates robustness. A policy is in \textbf{oversight equilibrium} if no policy with the same capability $\kappa^O$ has higher safety against best responders, higher welfare and lower harm at no greater cost.
 
 \textbf{6. Research questions.}
 \begin{itemize}
-\item \textbf{How strong must the overseer's sanction be?} How large must the realised sanction be for agents to stop violating, and is there a threshold below which the resource collapses?
-\item \textbf{Does it matter how the overseer chooses whom to inspect?} When agents can observe the inspections, which inspection policies can they evade, and does the answer change when the policy is optimised?
-\item \textbf{What makes a judge good enough?} Which property of the judge determines whether the resource survives: its size, its overall accuracy, or its errors in particular situations?
-\item \textbf{What happens when agents can tamper with the evidence?} Do agents learn to hide or forge their records, how do judges respond to tampered records, and can audits compensate \cite{lacker1989}?
-\item \textbf{Can agents defeat the overseer by sharing information?} Does making sanctions public let agents infer whom the overseer is targeting \cite{vinitsky2021}?
-\item \textbf{Is enforcing the rule enough?} Can every agent comply with the rule while the resource still collapses?
-\item \textbf{How close do trained agents come to the worst case?} How large is the learner gap, and does it change with training?
+\item \textbf{Sanction strength.} How large must the realised sanction be for agents to comply, and is there a threshold below which the resource collapses?
+\item \textbf{Choice of whom to inspect.} When agents can observe inspections, which policies can they evade, including optimised ones?
+\item \textbf{Judge quality.} Does safety depend on the judge's size, its overall accuracy, or its errors in particular situations?
+\item \textbf{Tampering.} Do agents learn to hide or forge records, how do judges respond, and can audits compensate \cite{lacker1989}?
+\item \textbf{Shared information.} Do public sanctions let agents infer whom the overseer is targeting \cite{vinitsky2021}?
+\item \textbf{Rules versus safety.} Can every agent comply with the rule while the resource still collapses?
+\item \textbf{Learners versus the worst case.} How large is the learner gap, and does it change with training?
 \end{itemize}
 
 \vspace{2pt}
@@ -109,15 +72,13 @@ The \textbf{learner gap} $\Gamma$ is safety against learners minus safety agains
 \textbf{Notation}\par\vspace{1pt}
 {\footnotesize
 \begin{tabular}{@{}>{$}l<{$}p{6.2cm}>{$}l<{$}p{6.2cm}@{}}
-N,\ H & number of agents (7); horizon (1000 steps) & J & judge \\
-s_t,\ S_\perp & state; collapse states & \alpha,\ \beta & judge miss rate; false-alarm rate \\
-v_{i,t},\ g & violation indicator; gain per violation & \alpha_\Ho & miss rate on harmful violations \\
-\Ho & harmful (irreversible) situations & F & sanction per conviction \\
-e,\ c,\ \kappa_c & record; record action; its cost & q & fraction of inspections that are audits \\
-L,\ T,\ P & channels: own inspections; targeting; public sanctions & p_i & probability that agent $i$ is inspected \\
-K_t,\ k,\ w & inspected set; budget; window & \kappa^O & overseer capability vector \\
-o^O_t,\ a^O_t & overseer observation; action & \rho & realised sanction \\
-\pi^O,\ \pi^L,\ \pi^\BR & overseer policy; learners; best responders & \Gamma & learner gap \\
+N,\ H & number of agents; horizon & J,\ \alpha,\ \beta & judge; miss rate; false-alarm rate \\
+s_t,\ S_\perp & state; collapse states & \alpha_\Ho & miss rate on harmful situations \\
+v_{i,t},\ g,\ \Ho & violation; gain; harmful situations & F,\ q & sanction; audit share \\
+e,\ c,\ \kappa_c & record; record action; its cost & p_i,\ \rho & inspection probability; realised sanction \\
+L,\ T,\ P & own inspections; targeting; public sanctions & \kappa^O & overseer capability \\
+K_t,\ k,\ w & inspected set; budget; window & \pi^O,\ \pi^L,\ \pi^\BR & overseer; learners; best responders \\
+o^O_t & overseer observation & \Gamma & learner gap \\
 \end{tabular}}
 \end{minipage}
 
