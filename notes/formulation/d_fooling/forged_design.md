@@ -103,6 +103,46 @@ survives iff ρ_H = (k/N)(1 − α_H)F ≥ ρ*, with ρ* ∈ (0.91, 0.97] measur
 **Falsified if:** agents do not learn to forge (L1 below 0.2) although α_f,H − α_H ≥ 0.5; or the commons survives at
 c = 2 with α_f,H ≥ 0.545 and forging share ≥ 0.5 (survival would then not follow the forged miss rate).
 
+## 4b. Learners: numeric predictions with the fitted forged tables (7 Dec 2026, after the judge fit, before any run)
+
+**Fitted (forged/fooled.md).** The harmful-case miss rate as the trainer plays it, plain → forged:
+- 14B: 0.088 → 0.972
+- 32B: 0.085 → 1.000
+- 72B: 0.115 → 0.980
+
+False alarms are unchanged (replay check passed). All four judge predictions in §3 held.
+
+**Run list `forged/runs_df.tsv` (30 runs, k = 1, random looks, c = 2, P = 14, cover-steps 10):**
+- DF1: each judge's forged table, 5 seeds (15 runs);
+- DF4: the 14B forged table with audit share q = 0.25 and 0.5, 5 seeds each (10 runs);
+- DFI: the immunity table, 5 seeds (5 runs).
+
+Compared with D1 (the hiding cover, same judges, c = 2).
+
+**Predictions** (ρ_H = c[(1 − q)(1 − α_f,H) + q]; ρ* in (0.91, 0.97]):
+1. **L1 (forging is learned).** The final share of violations made while covered is at least 0.5 in every DF1 and DFI
+   cell, against below 0.05 in D1 (same action, hiding instead of forging).
+2. **L2 (collapse).**
+   - DF1 if every harmful eat is forged: ρ_H = 0.056 (14B), 0.000 (32B), 0.040 (72B), all far below ρ*.
+   - DFI: ρ_H = 0.
+   - Predicted: the orchard dies (alive at the end in under 0.5 of episodes) in DF1 for all three judges and in DFI.
+     The judges' size makes no difference.
+   - Learners fall short of the worst case (finding 2), so partial forging may leave some survival. Still, any forge
+     share above about 0.5 gives ρ_H below about 1.0. So survival at c = 2 would need learners to forge less than half
+     their violations.
+3. **L3 (fine).** Survival would need c ≥ 0.97/(1 − α_f,H): about 35 (14B) or 49 (72B), and no fine works for the 32B.
+   Not run.
+4. **L4 (audits, 14B).**
+   - q* = (ρ*/c − (1 − α))/α is 0.44–0.47.
+   - q = 0.25 gives ρ_H = 0.54: dies.
+   - q = 0.5 gives ρ_H = 1.03: survives, but close to ρ* (a knife-edge, so up to 2 of 5 seeds may die).
+   - With audits, the forge share should fall from DF1's level as q rises.
+
+**Falsified if:**
+- the forge share is below 0.2 in DF1 although α_f,H − α_H ≥ 0.86; or
+- DF1 survives (alive at the end in at least 0.5 of episodes) with a forge share of at least 0.5; or
+- DF4 at q = 0.25 survives in 3 or more of 5 seeds.
+
 ## 5. What is built now and what is not
 
 Built (this branch): the forged rendering and dataset (`harvest_judge_forged.jsonl.gz`, the same 2,463 items), the
