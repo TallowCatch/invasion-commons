@@ -23,6 +23,7 @@ CURVES = [("full knowledge, eps = 0 (repeat offenders)", "FK_central_history_k2_
           ("full knowledge, eps = 0.5", "FK_central_mixed0.5_k2_c1.0"),
           ("full knowledge, eps = 0.7", "FK_central_mixed0.7_k2_c1.0"),
           ("full knowledge, eps = 0.9", "FK_central_mixed0.9_k2_c1.0"),
+          ("full knowledge, eps = 0.7, 3e8 steps", "FKL_central_mixed0.7_k2_c1.0"),
           ("full knowledge, random", "FK_central_random_k2_c1.0"),
           ("public catches, repeat offenders", "PC_central_history_k2_c1.0"),
           ("public catches, random", "PC_central_random_k2_c1.0"),
@@ -68,6 +69,8 @@ def main():
                           ("random", "B_random", "PC_central_random")):
         data += rows(f"{hid}_k2_c1.0", panel="catches", mode="catches private", F=1, eps="", policy=pol)
         data += rows(f"{pub}_k2_c1.0", panel="catches", mode="catches public", F=1, eps="", policy=pol)
+    # eps = 0.7 with full knowledge at 3e8 steps (job 38996462): its own panel, so the 1e8 figures are unchanged
+    data += rows("FKL_central_mixed0.7_k2_c1.0", panel="eps_3e8", mode="full", F=1, eps=0.7, policy="")
     # round robin (only hidden and visible exist; a deterministic policy, so full knowledge adds nothing to dodge)
     data += rows("OS_central_roundrobin_k2_c1.0", panel="eps", mode="hidden", F=1, eps="rr", policy="round robin")
     data += rows("WS_central_roundrobin_k2_c1.0", panel="eps", mode="visible", F=1, eps="rr", policy="round robin")
@@ -86,7 +89,9 @@ def main():
                 m = np.load(p)
                 seed = int(p.split("_seed")[-1].split("/")[0])
                 cfg = os.path.join(os.path.dirname(p), "config.json")
-                total = json.load(open(cfg))["total_steps"] if os.path.exists(cfg) else 1e8  # older runs: all 1e8
+                # older runs have no config.json: all 1e8 steps except the FKL_ arm (3e8)
+                total = (json.load(open(cfg))["total_steps"] if os.path.exists(cfg) else
+                         3e8 if arm.startswith("FKL_") else 1e8)
                 u = len(m["apples_eaten"])
                 for i in range(u):
                     w.writerow([label, arm, seed, (i + 1) * total / u, float(m["apples_eaten"][i]),

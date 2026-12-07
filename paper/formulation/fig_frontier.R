@@ -57,7 +57,7 @@ p <- ggplot() +
   scale_colour_manual(values = setNames(c(pal$blue, pal$orange, pal$aqua), adv_lab)) +
   scale_fill_manual(values = setNames(c(pal$blue, pal$orange, pal$aqua), adv_lab)) +
   scale_shape_manual(values = setNames(c(21, 23, 24), adv_lab)) +
-  scale_x_continuous(limits = c(435, 512), breaks = seq(440, 510, 10), expand = c(0, 0)) +
+  scale_x_continuous(limits = c(435, 522), breaks = seq(440, 520, 10), expand = c(0, 0)) +
   scale_y_continuous(limits = c(0, 600), breaks = seq(0, 600, 100), expand = c(0, 0)) +
   labs(title = "Oversight frontier (Harvest, k = 2, F = 1)",
        subtitle = paste0("Each column is one look policy; markers are the adversaries tested. Black line: policies no other ",
