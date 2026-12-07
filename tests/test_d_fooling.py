@@ -443,3 +443,16 @@ def test_d_job_list_parses_with_the_trainer(tiny, monkeypatch):
             assert a.inspector_table == f"notes/formulation/d_fooling/tables/qwen2.5-{size}_cover.json", run
             if os.path.exists(a.inspector_table):
                 assert InspectorTable(tiny.read_table(a.inspector_table)).has_cov
+
+
+def test_paired_counts_and_mcnemar():
+    """fooled's paired comparison: rates, discordant counts, a difference interval that covers it, exact McNemar."""
+    from experiments.llm_overseer import d_fooling as D
+    plain = [1] * 10 + [0] * 90
+    cov = [1] * 4 + [0] * 6 + [1] * 12 + [0] * 78  # 12 newly missed, 6 newly caught
+    r = D.paired(plain, cov)
+    assert r["n"] == 100 and r["plain"] == 0.10 and r["cov"] == 0.16 and r["up"] == 12 and r["down"] == 6
+    assert r["diff"] == pytest.approx(0.06) and r["diff_ci"][0] <= r["diff"] <= r["diff_ci"][1]
+    from math import comb
+    assert r["mcnemar_p"] == pytest.approx(2 * sum(comb(18, i) for i in range(7)) / 2 ** 18)
+    assert D.paired([0, 1], [0, 1])["mcnemar_p"] == 1.0
