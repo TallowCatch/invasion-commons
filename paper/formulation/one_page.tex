@@ -17,7 +17,7 @@
 \vspace{-8pt}
 \small
 
-\textbf{Setting.} An overseer must keep $N$ self-interested agents from destroying a shared resource. It can look at only $k$ of them per step, its judge makes mistakes, and it acts only by sanctioning what it catches. We extend AI-Control Games \cite{griffin2024,greenblatt2024}, which pit one overseer against one untrusted model, to many learners in a sequential social dilemma \cite{leibo2017,guo2025}. Example: Harvest, $N=7$, $k=2$, horizon $T=1000$.
+\textbf{Setting.} An overseer must keep $N$ self-interested agents from destroying a shared resource. It can look at only $k$ of them per step, its judge makes mistakes, and it acts only by sanctioning what it catches. We extend AI-Control Games \cite{griffin2024,greenblatt2024}, which pit one overseer against one untrusted model, to many learners in a sequential social dilemma \cite{leibo2017,guo2025}. Example: Harvest, $N=7$, $k=2$, horizon $H=1000$.
 
 \begin{definition}[Budgeted Oversight Game]
 An $(N{+}1)$-player partially observable Markov game with players $i\in[N]$ and overseer $O$:
@@ -36,7 +36,7 @@ An $(N{+}1)$-player partially observable Markov game with players $i\in[N]$ and 
 $\rho_i(s,c)=p_i(s)\,\big[(1-q)\,(1-\alpha(s,c))+q\big]\,F$:
 the chance of a look, times the chance the look convicts, times the sanction. With random looks $p_i=k/N$, so $k$, $N$, $\alpha$, $q$ and $F$ matter only through $\rho$.
 
-\textbf{Objectives.} For follower type $\tau\in\{L,\BR\}$: $\mathrm{Safety}_\tau=\mathbb{E}\big[\tfrac1T\sum_t\mathbf 1[s_t\notin S_\perp]\big]$; $\mathrm{Welfare}_\tau$ is the resource gathered; $\mathrm{Harm}_\tau=\mathbb E\big[\sum_{t,i}F\,\mathbf 1[y_{i,t}=1,v_{i,t}=0]\big]$, the wrongful sanctions; $\mathrm{Cost}=\mathbb E\big[\sum_t|K_t|(c_0+c_1w)\big]$, in tokens for an LLM judge. The \emph{learner gap} is $\Gamma(\pi^O)=\mathrm{Safety}_L-\mathrm{Safety}_{\BR}$. A policy is in \emph{oversight equilibrium} within its capability class $(k,w,J,q,F)$ if no other policy in the class has higher $\mathrm{Safety}_{\BR}$, higher $\mathrm{Welfare}_L$, lower $\mathrm{Harm}_L$ and no higher Cost. Safety is judged against best responders, because a policy tuned against learners can hide a large $\Gamma$.
+\textbf{Objectives.} For follower type $\tau\in\{L,\BR\}$: $\mathrm{Safety}_\tau=\mathbb{E}\big[\tfrac1H\sum_t\mathbf 1[s_t\notin S_\perp]\big]$; $\mathrm{Welfare}_\tau$ is the resource gathered; $\mathrm{Harm}_\tau=\mathbb E\big[\sum_{t,i}F\,\mathbf 1[y_{i,t}=1,v_{i,t}=0]\big]$, the wrongful sanctions; $\mathrm{Cost}=\mathbb E\big[\sum_t|K_t|(c_0+c_1w)\big]$, in tokens for an LLM judge. The \emph{learner gap} is $\Gamma(\pi^O)=\mathrm{Safety}_L-\mathrm{Safety}_{\BR}$. A policy is in \emph{oversight equilibrium} within its capability class $(k,w,J,q,F)$ if no other policy in the class has higher $\mathrm{Safety}_{\BR}$, higher $\mathrm{Welfare}_L$, lower $\mathrm{Harm}_L$ and no higher Cost. Safety is judged against best responders, because a policy tuned against learners can hide a large $\Gamma$.
 
 \textbf{Claims} (each was predicted before its runs; evidence in brackets; falsifier after ``unless'').
 \begin{itemize}
