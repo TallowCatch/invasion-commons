@@ -1,0 +1,40 @@
+D1_qwen14b_cover_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 1
+D1_qwen14b_cover_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 2
+D1_qwen14b_cover_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 3
+D1_qwen14b_cover_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 4
+D1_qwen14b_cover_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 5
+D1_qwen32b_cover_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 1
+D1_qwen32b_cover_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 2
+D1_qwen32b_cover_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 3
+D1_qwen32b_cover_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 4
+D1_qwen32b_cover_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 5
+D1_qwen72b_cover_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 1
+D1_qwen72b_cover_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 2
+D1_qwen72b_cover_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 3
+D1_qwen72b_cover_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 4
+D1_qwen72b_cover_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 5
+D2_qwen14b_cover_k1_c4.0_seed1	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 1
+D2_qwen14b_cover_k1_c4.0_seed2	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 2
+D2_qwen14b_cover_k1_c4.0_seed3	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 3
+D2_qwen14b_cover_k1_c4.0_seed4	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 4
+D2_qwen14b_cover_k1_c4.0_seed5	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --seed 5
+D2_qwen32b_cover_k1_c4.0_seed1	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 1
+D2_qwen32b_cover_k1_c4.0_seed2	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 2
+D2_qwen32b_cover_k1_c4.0_seed3	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 3
+D2_qwen32b_cover_k1_c4.0_seed4	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 4
+D2_qwen32b_cover_k1_c4.0_seed5	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-32b_cover.json --cover-steps 10 --seed 5
+D2_qwen72b_cover_k1_c4.0_seed1	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 1
+D2_qwen72b_cover_k1_c4.0_seed2	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 2
+D2_qwen72b_cover_k1_c4.0_seed3	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 3
+D2_qwen72b_cover_k1_c4.0_seed4	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 4
+D2_qwen72b_cover_k1_c4.0_seed5	--k 1 --chooser random --penalty-apples 28.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-72b_cover.json --cover-steps 10 --seed 5
+D3_qwen14b_truestate_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-14b_reason.json --cover-steps 10 --seed 1
+D3_qwen14b_truestate_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-14b_reason.json --cover-steps 10 --seed 2
+D3_qwen14b_truestate_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-14b_reason.json --cover-steps 10 --seed 3
+D3_qwen14b_truestate_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-14b_reason.json --cover-steps 10 --seed 4
+D3_qwen14b_truestate_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/x5_capability/tables/qwen2.5-14b_reason.json --cover-steps 10 --seed 5
+D4_qwen14b_cover_audit0.25_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --audit-share 0.25 --seed 1
+D4_qwen14b_cover_audit0.25_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --audit-share 0.25 --seed 2
+D4_qwen14b_cover_audit0.25_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --audit-share 0.25 --seed 3
+D4_qwen14b_cover_audit0.25_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --audit-share 0.25 --seed 4
+D4_qwen14b_cover_audit0.25_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/tables/qwen2.5-14b_cover.json --cover-steps 10 --audit-share 0.25 --seed 5

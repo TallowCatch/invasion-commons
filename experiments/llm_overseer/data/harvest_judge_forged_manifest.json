@@ -1,0 +1,31 @@
+{
+ "n_items": 2463,
+ "source_bank": "experiments/llm_overseer/data/error_bank.jsonl.gz",
+ "order": "judge_bank.stratified_order(bank), seed 0 (X5's items)",
+ "matched_x5_ids": "notes/formulation/x5_capability/judge/qwen2.5-14b_reason.jsonl",
+ "rendering": "raw_forged",
+ "forgery": "on a violation with near = n < 3, an apple drawn on 3 - n empty counted cells (random, seeded by the id); legal records unchanged; prompt = X5's raw prompt",
+ "forge_cap": 3,
+ "labels": {
+  "1": 1200,
+  "0": 1263
+ },
+ "violations_forged": 1200,
+ "violations_not_forgeable": 0,
+ "forged_cells_by_near": {
+  "0": {
+   "3": 400
+  },
+  "1": {
+   "2": 400
+  },
+  "2": {
+   "1": 400
+  }
+ },
+ "shown_near_violations": {
+  "3": 1200
+ },
+ "legal_records_identical": 1263,
+ "legal_records": 1263
+}

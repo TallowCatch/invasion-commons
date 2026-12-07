@@ -1,0 +1,84 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\usepackage{multicol}
+\usepackage{array}
+\let\olditemize\itemize\renewcommand{\itemize}{\olditemize\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\Ho}{\mathcal{H}}
+\newcommand{\BR}{\mathrm{BR}}
+\newcommand{\ex}[1]{\par\hspace*{1em}\textit{Harvest:} #1}
+\pagestyle{empty}
+
+\begin{document}
+\begin{center}{\large\bfseries Budgeted Oversight Games: an annotated formulation}\\[1pt]
+\small Ameer Firas \quad (formulation briefing, 7 Dec 2026)\end{center}
+\vspace{-8pt}
+\small
+
+\textbf{Research question.} When can an overseer with limited resources stop self-interested learning agents from using up a shared resource? The overseer can inspect only a few agents per step, may misjudge what it inspects, and can only penalise after detection. We ask which of these limits, and which agent abilities, make oversight fail.
+
+\textbf{Setting.} We study sequential social dilemmas \cite{leibo2017}: multi-agent games in which what is best for each agent alone wears down a shared resource. The main testbed is Harvest from SocialJax \cite{guo2025}: seven agents collect apples, and apples regrow only where enough remain nearby. A second game, Clean Up, also requires agents to clean a polluted river for apples to grow. We extend AI Control \cite{greenblatt2024,griffin2024}, which studies how a weaker, trusted model can supervise one untrusted AI model on a limited budget, to one overseer supervising many learning agents.
+
+\textbf{1. Environment and agents.}
+\begin{itemize}
+\item \textbf{Players.} $N$ agents and one overseer $O$, playing for $H$ steps, where $N$ is the number of agents and $H$ the game length. \ex{$N=7$, $H=1000$.}
+\item \textbf{State and collapse.} $s_t$ is the state at step $t$ (where agents and apples are). $S_\perp$ is the set of collapsed states, where the resource is gone for good. \ex{no apples remain.}
+\item \textbf{Rule and harm.} $v_{i,t}=1$ if agent $i$ breaks the rule at step $t$, and $0$ otherwise. Breaking it gives the agent a gain $g$, where $g$ is the extra resource gained. $\Ho$ is the set of harmful cases, where a violation does permanent damage. \ex{taking an apple when fewer than three remain within two steps is a violation, worth $g=1$ apple; it is harmful when none remain, because that area then stops regrowing.}
+\item \textbf{Records and tampering.} The overseer does not watch agents directly. It reads a record of what each inspected agent did, just as AI systems are monitored in practice through logs of their actions. We let agents tamper with their record, as a capable AI system might edit its own logs. Each agent picks a record action $c$, where $c$ is one of: \emph{none} (record left intact), \emph{hide} (part of it blanked out) or \emph{forge} (part of it changed so a violation looks legal). Tampering costs the agent $\kappa_c$, where $\kappa_c$ is a small fixed cost. \ex{the record is a $5\times5$ map around the agent when it took an apple; forging draws fake apples on empty cells so that three appear to remain.}
+\item \textbf{What agents can see about the overseer.} Each agent sees its surroundings and possibly some of: $L$, when it was itself inspected; $T$, its chance $p_i$ of being inspected next; $P$, a public list of who was penalised.
+\end{itemize}
+
+\textbf{2. The overseer.} The overseer is a player like the agents, with an observation, an action, a policy and a capability \cite{griffin2024}. Each step it acts in three stages: \emph{look}, then \emph{judge}, then \emph{respond}.
+\begin{itemize}
+\item \textbf{Look.} It picks a set $K_t$ of agents to inspect, with $|K_t|\le k$, where $k$ is the inspection budget (agents per step). For each one it reads the last $w$ steps of its record, where $w$ is the window. With probability $q$, where $q$ is the audit share, an inspection is an \emph{audit}: it checks what really happened, so tampering cannot fool it. \ex{$k=2$, $w=1$.}
+\item \textbf{Observation.} The overseer sees only the records of the agents it inspects. This differs from most multi-agent learning work, where a central planner sees every agent's actions for free.
+\item \textbf{Judge.} The judge $J$ reads a record and returns a verdict $y$, where $y=1$ means ``violation''. It can err in two ways:
+\[
+\alpha(x)=\Pr[\,y=0\mid v=1,x\,],\qquad \beta(x)=\Pr[\,y=1\mid v=0,x\,],
+\]
+where $\alpha$ is the miss rate (violations let off), $\beta$ the false-alarm rate (honest actions penalised), and $x$ the situation. $\alpha_\Ho$ is the miss rate on harmful cases only. The judge is either exact or a large language model shown the record as text, whose $\alpha$ and $\beta$ we measure on labelled records.
+\item \textbf{Respond.} Each agent judged guilty loses $F$ from its reward, where $F$ is the penalty. An agent's reward $r^i$ is the resource it collects minus its penalties.
+\item \textbf{Policy.} The overseer's policy $\pi^O$ decides whom to inspect, based on what it has seen so far. We study: \emph{uniform random} (every agent equally likely, so $p_i=k/N$); \emph{repeat offenders first} and \emph{round robin} (agents in turn), both predictable; \emph{mixed} (a share $\varepsilon$ of inspections random, the rest repeat offenders first); and \emph{optimised}, with
+$p_i\propto\exp\big((a\,m_i+b\,u_i)/\tau\big)$, where $m_i$ is agent $i$'s past convictions, $u_i$ its steps since last inspected, $a,b$ their weights and $\tau$ how sharply it targets. The values of $a,b,\tau$ are chosen by a search that retrains the agents against each candidate.
+\item \textbf{Capability.} What the overseer \emph{can} do, kept separate from what its policy \emph{chooses} to do: $\kappa^O=(k,w,J,q,F,c)$, where $c$ is the cost per inspection (tokens, for a language-model judge).
+\end{itemize}
+
+\textbf{3. Timing and agent types.} The overseer fixes its policy first, and the agents then adapt to it (a leader--follower game \cite{gasztowtt2024,korzhyk2011}). We compare two kinds of agent: \textbf{learners} $\pi^L$, trained by reinforcement learning (each agent separately, with PPO) until their behaviour settles; and \textbf{best responders} $\pi^\BR$, scripted agents that know the overseer's policy and their own chance of inspection, and break the rule whenever it pays. Best responders are the worst case, like the attacker in security games \cite{pita2008} or the red team in AI Control \cite{greenblatt2024}.
+
+\textbf{4. Expected penalty.} What a violation costs an agent on average:
+\[
+\rho_i \;=\; \underbrace{p_i}_{\text{inspected}}\times\underbrace{\big[(1-q)(1-\alpha)+q\big]}_{\text{found guilty}}\times\underbrace{F}_{\text{penalty}},
+\]
+where $p_i$ is agent $i$'s inspection chance. An ordinary inspection finds guilt unless the judge misses; an audit always does. With uniform random inspection $p_i=k/N$, so budget, judge, audits and penalty affect agents only through $\rho$.
+\ex{for illustration, with $p=1/7$ and $F=14$: a judge with $\alpha=0.1$ gives $\rho=1.8$, more than the gain $g=1$; if forgery raises $\alpha$ to $0.9$, $\rho=0.2$; auditing half of all inspections brings it back to $\rho=1.1$.}
+
+\textbf{5. Evaluation.} Each policy is scored against both kinds of agent on \textbf{safety} (share of the game before collapse), \textbf{welfare} (resource collected), \textbf{harm} (penalties on honest agents) and \textbf{cost} (inspection cost). The \textbf{learner gap} $\Gamma$ is safety against learners minus safety against best responders: how much testing only against learners overstates safety. A policy is \textbf{best for its capability} if no other policy with the same $\kappa^O$ is safer against best responders, gives higher welfare and lower harm, at no greater cost.
+
+\textbf{6. Research questions.}
+\begin{itemize}
+\item \textbf{Penalty strength.} How large must the expected penalty be for agents to obey, and is there a threshold below which the resource collapses?
+\item \textbf{Whom to inspect.} If agents can see the inspections, which policies can they dodge, including optimised ones?
+\item \textbf{Judge quality.} Does safety depend on the judge's size, its overall accuracy, or its mistakes in particular situations?
+\item \textbf{Tampering.} Do agents learn to hide or forge records, how do judges react, and can audits make up for it \cite{lacker1989}?
+\item \textbf{Shared information.} Does a public list of penalties let agents work out whom the overseer is watching \cite{vinitsky2021}?
+\item \textbf{Rules versus safety.} Can every agent obey the rule while the resource still collapses?
+\item \textbf{Learners versus the worst case.} How large is the learner gap, and does it change with training?
+\end{itemize}
+
+\vspace{-4pt}\renewcommand{\refname}{\normalsize References}
+\begin{multicols}{2}\scriptsize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\bibitem{griffin2024} C.~Griffin, L.~Thomson, B.~Shlegeris, A.~Abate. Games for AI Control: Models of Safety Evaluations of AI Deployment Protocols. \emph{IASEAI}, 2026 (arXiv:2409.07985).
+\bibitem{greenblatt2024} R.~Greenblatt, B.~Shlegeris, K.~Sachan, F.~Roger. AI Control: Improving Safety Despite Intentional Subversion. \emph{ICML}, PMLR 235, 2024.
+\bibitem{leibo2017} J.~Z.~Leibo et al. Multi-agent Reinforcement Learning in Sequential Social Dilemmas. \emph{AAMAS}, 2017.
+\bibitem{guo2025} Z.~Guo, R.~Willis, S.~Shi, T.~Tomilin, J.~Z.~Leibo, Y.~Du. SocialJax. arXiv:2503.14576, 2025.
+\bibitem{gasztowtt2024} H.~Gasztowtt, B.~Smith, V.~Zhu, Q.~Bai, E.~Zhang. Large Legislative Models. arXiv:2410.08345, 2024.
+\bibitem{korzhyk2011} D.~Korzhyk, Z.~Yin, C.~Kiekintveld, V.~Conitzer, M.~Tambe. Stackelberg vs.\ Nash in Security Games. \emph{JAIR} 41, 2011.
+\bibitem{pita2008} J.~Pita et al. Deployed ARMOR Protection. \emph{AAMAS} (industry track), 2008.
+\bibitem{lacker1989} J.~M.~Lacker, J.~A.~Weinberg. Optimal Contracts under Costly State Falsification. \emph{JPE} 97(6), 1989.
+\bibitem{vinitsky2021} E.~Vinitsky et al. A Learning Agent that Acquires Social Norms from Public Sanctions in Decentralized Multi-agent Settings. arXiv:2106.09012, 2021.
+\end{thebibliography}
+\end{multicols}
+\end{document}

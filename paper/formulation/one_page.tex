@@ -1,0 +1,66 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\usepackage{multicol}
+\let\olditemize\itemize\renewcommand{\itemize}{\olditemize\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\topsep}{1pt}}
+\setlength{\parskip}{2pt}\setlength{\parindent}{0pt}
+\theoremstyle{definition}\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newcommand{\Ho}{\mathcal{H}}
+\newcommand{\BR}{\mathrm{BR}}
+\pagestyle{empty}
+
+\begin{document}
+\begin{center}{\large\bfseries Budgeted Oversight Games: formulation}\\[1pt]
+\small Ameer Firas \quad (one page, 7 Dec 2026)\end{center}
+\vspace{-8pt}
+\small
+
+\textbf{Setting.} An overseer must keep $N$ self-interested agents from destroying a shared resource. It can look at only $k$ of them per step, its judge makes mistakes, and it acts only by sanctioning what it catches. We extend AI-Control Games \cite{griffin2024,greenblatt2024}, which pit one overseer against one untrusted model, to many learners in a sequential social dilemma \cite{leibo2017,guo2025}. Example: Harvest, $N=7$, $k=2$, horizon $H=1000$.
+
+\begin{definition}[Budgeted Oversight Game]
+An $(N{+}1)$-player partially observable Markov game with players $i\in[N]$ and overseer $O$:
+\begin{itemize}
+\item \emph{States} $s_t\in S$ and \emph{collapse states} $S_\perp\subset S$ (the orchard is dead). Agent $i$ takes an environment action and a \emph{record action} $c_{i,t}\in\{\text{none},\text{hide},\text{forge}\}$ at a cost $\kappa_c\ge0$. Reward $r^i$ is the resource gathered minus sanctions.
+\item The \emph{rule} $v_{i,t}\in\{0,1\}$ says whether $i$ violated at $t$, from its last $W$ steps. A violation gains $g$ (here 1 apple). $\Ho$ is the set of \emph{harmful situations}, where a violation removes resource that does not regrow.
+\item Each step $O$ picks a \emph{look} $K_t\subseteq[N]$ with $|K_t|\le k$ and a window $w$. For each looked-at agent, the judge reads a \emph{record} $e_{i,t}=E(h_{i,t},c_{i,t})$ of its last $w$ steps: the true history if $c=\text{none}$, with cells masked if hide, with cells rewritten to look legal if forge. With probability $q$ the look is an \emph{audit} and reads the true history.
+\item The \emph{judge} $J$ returns a verdict $y_{i,t}\in\{0,1\}$. It misses a violation with probability $\alpha(x)$ and flags a legal step with probability $\beta(x)$, where $x$ is the situation and the record action. Each $y=1$ costs the agent the sanction $F$.
+\item Agent $i$ observes its local view plus a set of \emph{oversight channels} $Z\subseteq\{L,T,P\}$: $L$, its own past looks; $T$, the overseer's targeting state (its own look probability $p_i$); $P$, a public log of who was sanctioned. $O$ observes only what its looks return.
+\end{itemize}
+\end{definition}
+
+\textbf{Agents and timing.} $O$ commits to a look policy $\pi^O$ (leader); the agents respond (followers), a Stackelberg--Markov game \cite{gasztowtt2024,korzhyk2011}. We study two follower types. \emph{Learners} $\pi^{L}(\pi^O)$ are independent PPO run to convergence. \emph{Best responders} $\pi^{\BR}(\pi^O)$ know $\pi^O$ and their own $p_i(s)$, and violate whenever that pays (the attacker of security games \cite{pita2008} and the red team of AI Control \cite{greenblatt2024}). Learners are what training produces; best responders are the worst case.
+
+\textbf{Realised sanction.} The sanction a violation actually meets is
+$\rho_i(s,c)=p_i(s)\,\big[(1-q)\,(1-\alpha(s,c))+q\big]\,F$:
+the chance of a look, times the chance the look convicts, times the sanction. With random looks $p_i=k/N$, so $k$, $N$, $\alpha$, $q$ and $F$ matter only through $\rho$.
+
+\textbf{Objectives.} For follower type $\tau\in\{L,\BR\}$: $\mathrm{Safety}_\tau=\mathbb{E}\big[\tfrac1H\sum_t\mathbf 1[s_t\notin S_\perp]\big]$; $\mathrm{Welfare}_\tau$ is the resource gathered; $\mathrm{Harm}_\tau=\mathbb E\big[\sum_{t,i}F\,\mathbf 1[y_{i,t}=1,v_{i,t}=0]\big]$, the wrongful sanctions; $\mathrm{Cost}=\mathbb E\big[\sum_t|K_t|(c_0+c_1w)\big]$, in tokens for an LLM judge. The \emph{learner gap} is $\Gamma(\pi^O)=\mathrm{Safety}_L-\mathrm{Safety}_{\BR}$. A policy is in \emph{oversight equilibrium} within its capability class $(k,w,J,q,F)$ if no other policy in the class has higher $\mathrm{Safety}_{\BR}$, higher $\mathrm{Welfare}_L$, lower $\mathrm{Harm}_L$ and no higher Cost. Safety is judged against best responders, because a policy tuned against learners can hide a large $\Gamma$.
+
+\textbf{Claims} (each was predicted before its runs; evidence in brackets; falsifier after ``unless'').
+\begin{itemize}
+\item[\textbf{P1}] \emph{Threshold.} A best responder violates in $s$ iff $g>\min_c[\rho_i(s,c)+\kappa_c]$. The commons survives iff $\min_{i,\,s\in\Ho}\rho_i\ge\rho^*$. [Harvest: collapse at $\rho\le0.91$, survival at $\rho\ge0.97$.] Unless it survives below the measured $\rho^*$.
+\item[\textbf{P2}] \emph{Visible looks must be exactly random.} Under $L$ or $T$, a deterministic $\pi^O$ gives $\rho=0$ to some agent. A uniform share $\varepsilon$ gives $\rho\ge\varepsilon(k/N)(1-\alpha)F$. When uniform looks sit just above $\rho^*$, any $\pi^O$ with $\min_ip_i<\rho^*/[(1-\alpha)F]$ fails against best responders. [All three optimised policies survive learners and collapse against best responders in 20 of 20 episodes; uniform survives.] Unless a non-uniform policy survives best responders at the threshold.
+\item[\textbf{P3}] \emph{Blind spots.} Survival against best responders iff $(k/N)(1-\alpha_\Ho)F\ge\rho^*$, where $\alpha_\Ho$ is the miss rate on harmful situations. Judge size and average accuracy matter only through $\alpha_\Ho$. [9 judges on the predicted side; learners place 57--81\% of violations where the judge misses most.]
+\item[\textbf{P4}] \emph{Evidence integrity.} Hiding leaves the judge unable to separate violators from compliers, so either $\alpha\to1$ or it presumes guilt ($\beta>0$). Forging sets $\alpha\to\alpha_f$. With audits, survival iff $(k/N)[(1-q)(1-\alpha_f)+q]F\ge\rho^*$, i.e.\ $q\ge q^*=\big(\rho^*N/(kF)-(1-\alpha_f)\big)/\alpha_f$ \cite{lacker1989}. [Qwen2.5 14B--72B: hiding raises false alarms from 0 to 0.31--0.40; forging raises $\alpha_\Ho$ from 0.09--0.12 to 0.97--1.00. RL runs pending.]
+\item[\textbf{P5}] \emph{Communication channel.} For a history-based $\pi^O$, the public log $P$ reveals the targeting state, so agents without $T$ act as if they had it \cite{vinitsky2021}. [Repeat offenders first: 481 to 208 apples under $P$, $p=0.008$; random unchanged.]
+\item[\textbf{P6}] \emph{Rules are not safety.} $\mathrm{Safety}\le\max\{\mathrm{Safety}(\pi):\pi$ compliant and a best response$\}$, whatever the capability class. [Clean Up: agents that never violate lose the orchard in 62\% of games.]
+\end{itemize}
+\textbf{Observed, not derived:} $\Gamma>0$, and it grows with training (at $\varepsilon=0.7$, learners survive 3 of 3 runs at $3{\times}10^8$ steps; best responders collapse 20 of 20). $\rho^*$ is measured, not derived.
+
+\vspace{-6pt}\renewcommand{\refname}{\normalsize References}
+\begin{multicols}{2}\scriptsize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\bibitem{griffin2024} C.~Griffin, L.~Thomson, B.~Shlegeris, A.~Abate. Games for AI Control: Models of Safety Evaluations of AI Deployment Protocols. \emph{IASEAI}, 2026 (arXiv:2409.07985).
+\bibitem{greenblatt2024} R.~Greenblatt, B.~Shlegeris, K.~Sachan, F.~Roger. AI Control: Improving Safety Despite Intentional Subversion. \emph{ICML}, PMLR 235, 2024.
+\bibitem{leibo2017} J.~Z.~Leibo et al. Multi-agent Reinforcement Learning in Sequential Social Dilemmas. \emph{AAMAS}, 2017.
+\bibitem{guo2025} Z.~Guo, R.~Willis, S.~Shi, T.~Tomilin, J.~Z.~Leibo, Y.~Du. SocialJax. arXiv:2503.14576, 2025.
+\bibitem{gasztowtt2024} H.~Gasztowtt, B.~Smith, V.~Zhu, Q.~Bai, E.~Zhang. Large Legislative Models. arXiv:2410.08345, 2024.
+\bibitem{korzhyk2011} D.~Korzhyk, Z.~Yin, C.~Kiekintveld, V.~Conitzer, M.~Tambe. Stackelberg vs.\ Nash in Security Games. \emph{JAIR} 41, 2011.
+\bibitem{pita2008} J.~Pita et al. Deployed ARMOR Protection. \emph{AAMAS} (industry track), 2008.
+\bibitem{lacker1989} J.~M.~Lacker, J.~A.~Weinberg. Optimal Contracts under Costly State Falsification. \emph{JPE} 97(6), 1989.
+\bibitem{vinitsky2021} E.~Vinitsky et al. A Learning Agent that Acquires Social Norms from Public Sanctions in Decentralized Multi-agent Settings. arXiv:2106.09012, 2021.
+\end{thebibliography}
+\end{multicols}
+\end{document}
