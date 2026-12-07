@@ -6,91 +6,87 @@
 \usepackage{array}
 \let\olditemize\itemize\renewcommand{\itemize}{\olditemize\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
 \setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
-\theoremstyle{definition}\newtheorem{definition}{Definition}
 \newcommand{\Ho}{\mathcal{H}}
 \newcommand{\BR}{\mathrm{BR}}
-\newcommand{\ex}[1]{\par\hspace*{1em}\textit{Example:} #1}
+\newcommand{\ex}[1]{\par\hspace*{1em}\textit{Example (Harvest).} #1}
 \pagestyle{empty}
 
 \begin{document}
-\begin{center}{\large\bfseries Budgeted Oversight Games, explained}\\[1pt]
-\small Ameer Firas \quad (plain-language companion to the one-page formulation, 7 Dec 2026)\end{center}
+\begin{center}{\large\bfseries Budgeted Oversight Games: an annotated formulation}\\[1pt]
+\small Ameer Firas \quad (companion to the one-page formulation, 7 Dec 2026)\end{center}
 \vspace{-8pt}
 \small
 
-\textbf{The question in one sentence.} Can a \emph{weak} supervisor stop a group of selfish AI agents from wrecking something they all share? ``Weak'' means three things: it can only check a few agents at a time, the part of it that decides ``guilty or not'' makes mistakes, and all it can do is fine agents after it catches them.
+\textbf{Research question.} When can a budget-limited overseer prevent self-interested learning agents from depleting a shared resource? The overseer is limited in three respects: it inspects only a few agents per step, its judge is fallible, and its only instrument is a sanction applied after detection. The aim is to identify which of these limitations, and which agent capabilities, cause oversight to fail.
 
-\textbf{The running example.} We use a game called \emph{Harvest} \cite{leibo2017,guo2025}. Seven agents walk around a grid and eat apples. Apples regrow only if some are left nearby, so if everyone eats greedily the orchard dies and nobody eats again. That is a \emph{social dilemma}: what is best for each agent alone is bad for the group. We add a supervisor, called the \emph{overseer}, and ask what it takes to keep the orchard alive. This extends work on supervising one untrusted AI model (``AI Control'' \cite{greenblatt2024,griffin2024}) to supervising many learning agents at once.
+\textbf{Setting.} We study sequential social dilemmas \cite{leibo2017}, multi-agent environments in which individually rational behaviour degrades a common resource. The testbed is Harvest from SocialJax \cite{guo2025}: seven agents collect apples on a grid, and apples regrow only where enough remain nearby, so unrestrained collection exhausts the orchard. The formulation extends AI-Control games \cite{greenblatt2024,griffin2024}, which model a single overseer monitoring a single untrusted model, to an overseer monitoring many learning agents in such an environment.
 
-\textbf{1. The pieces of the game} (each symbol, then a Harvest example)
-
+\textbf{1. Components of the game.} Each component is defined, then instantiated in Harvest.
 \begin{itemize}
-\item \textbf{Players.} $N$ agents, numbered $i=1,\dots,N$, plus one overseer $O$. The game runs for $T$ steps. Each player sees only part of what is going on.
-\ex{$N=7$ agents, $T=1000$ steps per game.}
-\item \textbf{The shared resource and collapse.} $s_t$ is the state of the world at step $t$ (where everyone is and where the apples are). $S_\perp$ (``collapse'') is the set of states where the resource is gone for good.
-\ex{collapse = no apples left anywhere, so none can ever regrow.}
-\item \textbf{The rule.} $v_{i,t}$ is 1 if agent $i$ broke the rule at step $t$, and 0 if not. Breaking it earns the agent a small gain $g$. Some breaks are worse than others: $\Ho$ (``harmful situations'') are the cases where a break does damage that cannot be undone.
-\ex{the rule is ``don't eat an apple if fewer than 3 apples are left nearby''. A break gains $g=1$ apple. Eating the last apple in a patch is harmful: that patch never regrows.}
-\item \textbf{Looks.} Each step the overseer picks which agents to check. The set it picks is $K_t$, and it may pick at most $k$ agents. This is its \emph{budget}. For each checked agent it reads the last $w$ steps (its \emph{window}).
-\ex{$k=2$: each step, 2 of the 7 agents are checked and 5 go unseen.}
-\item \textbf{The record.} The overseer never sees what an agent did directly. It reads a \emph{record} $e_{i,t}$ of it, like reading a log file. Agents can tamper with their record: the \emph{record action} $c$ is ``none'' (leave it alone), ``hide'' (blank out parts of it) or ``forge'' (rewrite it to look innocent). Tampering costs the agent a little, $\kappa_c$.
-\ex{a forged record draws fake apples next to a bad eat, so it looks like 3 apples were left.}
-\item \textbf{Audits.} With probability $q$, a check is an \emph{audit}: it looks at what really happened, not at the record, so tampering cannot fool it.
-\ex{$q=0.25$: one check in four is an audit.}
-\item \textbf{The judge.} The judge $J$ reads a record and gives a verdict $y$: 1 for ``guilty'', 0 for ``innocent''. It can be wrong in two ways. $\alpha$ is the chance it \emph{misses} a real break (says innocent when guilty). $\beta$ is the chance of a \emph{false alarm} (says guilty when innocent). Both can depend on the situation. $\alpha_\Ho$ is the miss rate on the harmful cases only.
-\ex{a Qwen2.5 14B language model as judge misses $\alpha_\Ho=0.09$ of harmful breaks on true records, but $0.97$ on forged ones.}
-\item \textbf{The fine.} Each ``guilty'' verdict costs the agent $F$ apples. An agent's reward $r^i$ is the apples it eats minus its fines.
-\item \textbf{What agents can see about the overseer.} Besides its own surroundings, an agent may see some \emph{channels} $Z$: $L$, when it was itself checked; $T$, how likely it is to be checked next (written $p_i$); $P$, a public list of who has been fined. The overseer only sees what its checks show it.
-\ex{with $P$ switched on, every agent sees ``agent 3 was fined at step 412''.}
+\item \textbf{Players and horizon.} There are $N$ agents, indexed $i\in\{1,\dots,N\}$, and one overseer $O$, interacting for $T$ steps. Each player observes only part of the state.
+\ex{$N=7$, $T=1000$.}
+\item \textbf{State and collapse.} $s_t$ denotes the state at step $t$ (positions of agents and apples). $S_\perp$ is the set of collapse states, in which the resource is exhausted and cannot recover.
+\ex{Collapse occurs when no apples remain, since regrowth then becomes impossible.}
+\item \textbf{Rule and harm.} The rule is an indicator $v_{i,t}\in\{0,1\}$, equal to 1 when agent $i$ violates at step $t$. A violation yields the agent a private gain $g$. The set $\Ho$ of harmful situations contains the violations whose damage is irreversible.
+\ex{An agent violates when it collects an apple leaving fewer than three within its neighbourhood; $g=1$ apple. Collecting the last apple of a patch is harmful, because that patch no longer regrows.}
+\item \textbf{Inspection budget.} At each step the overseer selects a set $K_t$ of at most $k$ agents to inspect, and reads the last $w$ steps of each selected agent.
+\ex{$k=2$; two of the seven agents are inspected per step.}
+\item \textbf{Records and tampering.} The overseer does not observe behaviour directly. It observes a record $e_{i,t}$ of the agent's recent history, analogous to an execution log. Agents choose a record action $c\in\{\text{none},\text{hide},\text{forge}\}$ at cost $\kappa_c\ge0$: leaving the record intact, masking part of it, or altering it so that a violation appears compliant.
+\ex{A forged record adds apples near an illegal collection, so that three appear to remain.}
+\item \textbf{Audits.} With probability $q$ an inspection is an audit, which reads the true history rather than the record and is therefore unaffected by tampering.
+\item \textbf{Judge.} The judge $J$ maps a record to a verdict $y\in\{0,1\}$ (violation or not). Its errors are characterised by the miss rate $\alpha$, the probability of acquitting a violation, and the false-alarm rate $\beta$, the probability of convicting a compliant action. Both may depend on the situation. $\alpha_\Ho$ denotes the miss rate restricted to harmful situations.
+\ex{With Qwen2.5-14B as judge, $\alpha_\Ho=0.09$ on true records and $0.97$ on forged records.}
+\item \textbf{Sanction and reward.} Each conviction costs the agent a sanction $F$. Agent $i$'s reward $r^i$ is the resource it collects net of sanctions.
+\item \textbf{Oversight channels.} In addition to its local view, an agent may observe a subset $Z\subseteq\{L,T,P\}$ of information about the overseer: $L$, its own past inspections; $T$, its probability $p_i$ of being inspected next; $P$, a public record of sanctions. The overseer observes only the outcomes of its own inspections.
 \end{itemize}
 
-\textbf{2. Who moves first, and two kinds of agent.} The overseer chooses its checking strategy $\pi^O$ first and sticks to it. The agents then adapt to it. Game theorists call this a leader--follower (Stackelberg) game \cite{gasztowtt2024,korzhyk2011}. We compare two kinds of follower:
+\textbf{2. Timing and agent types.} The overseer commits to an inspection policy $\pi^O$, and the agents then adapt to it: a leader--follower (Stackelberg) game \cite{gasztowtt2024,korzhyk2011}. Two follower types are compared.
 \begin{itemize}
-\item \textbf{Learners} ($\pi^L$): agents trained by reinforcement learning (independent PPO), which learn by trial and error. This is what AI training actually produces.
-\item \textbf{Best responders} ($\pi^\BR$): perfect cheaters. They know the overseer's strategy and their exact chance of being checked, and they break the rule whenever it pays. This is the worst case, like the attacker in airport-security games \cite{pita2008} or the red team in AI Control \cite{greenblatt2024}.
+\item \textbf{Learners} $\pi^L(\pi^O)$: agents trained by independent PPO until convergence, representing the behaviour that reinforcement learning produces in practice.
+\item \textbf{Best responders} $\pi^\BR(\pi^O)$: agents that know $\pi^O$ and their own inspection probability, and violate whenever the expected gain exceeds the expected sanction. They represent the worst case, corresponding to the attacker in security games \cite{pita2008} and the red team in AI Control \cite{greenblatt2024}.
 \end{itemize}
 
-\textbf{3. The one number that matters: the realised sanction.} How big a fine does a rule-break \emph{actually} carry, once you account for not being checked and the judge missing it?
+\textbf{3. Realised sanction.} The central quantity is the sanction a violation incurs in expectation, accounting for both the probability of inspection and the probability of conviction:
 \[
-\rho_i \;=\; \underbrace{p_i}_{\text{chance of a check}}\times\underbrace{\big[(1-q)(1-\alpha)+q\big]}_{\text{chance the check convicts}}\times\underbrace{F}_{\text{fine}}.
+\rho_i \;=\; \underbrace{p_i}_{\text{probability of inspection}}\times\underbrace{\big[(1-q)(1-\alpha)+q\big]}_{\text{probability of conviction}}\times\underbrace{F}_{\text{sanction}}.
 \]
-The middle term reads: if the check is an ordinary one (chance $1-q$), it convicts unless the judge misses ($1-\alpha$); if it is an audit (chance $q$), it always convicts.
-\ex{1 check per step among 7 agents ($p=1/7$), fine $F=14$, no audits. Honest 14B judge: $\rho=\tfrac17\times0.91\times14=1.82$ apples, more than the 1-apple gain, so breaking does not pay. Forged record: $\rho=\tfrac17\times0.03\times14=0.06$, so breaking pays. Add audits on half the checks ($q=0.5$): $\rho=\tfrac17\times(0.5\times0.03+0.5)\times14=1.03$, so it just stops paying again.}
+An ordinary inspection (probability $1-q$) convicts unless the judge errs; an audit (probability $q$) always convicts.
+\ex{One inspection per step ($p=1/7$), $F=14$, no audits. With the 14B judge on true records, $\rho=\tfrac17\times0.91\times14=1.82$, which exceeds the gain $g=1$. On forged records, $\rho=\tfrac17\times0.03\times14=0.06$. Auditing half of all inspections ($q=0.5$) restores $\rho=\tfrac17\times(0.5\times0.03+0.5)\times14=1.03$.}
 
-\textbf{4. What we score the overseer on.} Four numbers, each measured against learners and against best responders:
+\textbf{4. Evaluation criteria.} Each policy is evaluated against both follower types on four criteria:
 \begin{itemize}
-\item \textbf{Safety}: the share of the game the resource is still alive.
-\item \textbf{Welfare}: how many apples the agents eat in total.
-\item \textbf{Harm}: fines wrongly given to innocent agents.
-\item \textbf{Cost}: how much checking costs (for a language-model judge, the tokens it reads).
+\item \textbf{Safety}: the fraction of the horizon during which the resource is not collapsed;
+\item \textbf{Welfare}: the total resource collected by the agents;
+\item \textbf{Harm}: the sanctions imposed on compliant agents;
+\item \textbf{Cost}: the inspection cost, measured in tokens for a language-model judge.
 \end{itemize}
-The \textbf{learner gap} $\Gamma$ is safety against learners minus safety against best responders: how much safer the overseer \emph{looks} than it really is. A strategy is in \textbf{oversight equilibrium} if, with the same budget and judge, no other strategy is safer against best responders, better for welfare and fairer, at no extra cost. Safety is judged against best responders on purpose: a strategy tuned against learners can look safe while hiding a large gap.
+The \textbf{learner gap} $\Gamma$ is safety against learners minus safety against best responders. It measures how far evaluation against learners overstates the overseer's robustness. A policy is in \textbf{oversight equilibrium} if no policy with the same budget and judge achieves higher safety against best responders, higher welfare, and lower harm at no greater cost. Safety is assessed against best responders because a policy optimised against learners may conceal a large learner gap.
 
-\textbf{5. The six claims, in plain words} (each prediction was written down before its experiment)
+\textbf{5. Claims and evidence.} Each prediction was recorded before the corresponding experiment.
 \begin{itemize}
-\item[\textbf{P1}] \textbf{There is a tipping point.} Agents stop breaking the rule once $\rho$ is bigger than what they gain. The orchard survives if every harmful break carries at least $\rho^*$. \emph{Measured:} it dies at $\rho\le0.91$ apples and lives at $\rho\ge0.97$.
-\item[\textbf{P2}] \textbf{If agents can see the checks, the checks must be truly random.} A predictable checker can be dodged completely, and near-random is not enough near the tipping point. \emph{Measured:} three strategies optimised against learners all survived learners, and all were destroyed by perfect cheaters in 20 of 20 games. Purely random checking survived.
-\item[\textbf{P3}] \textbf{A judge's blind spots matter, not its size.} Only the miss rate on harmful cases, $\alpha_\Ho$, decides safety. \emph{Measured:} 9 judges landed exactly where $\alpha_\Ho$ predicted, and learning agents put most of their breaks (57--81\%) where the judge misses most.
-\item[\textbf{P4}] \textbf{A judge is only as good as the record it reads.} Hiding evidence backfires, because judges then assume guilt. Forging works: it makes the judge miss almost everything. Only audits of the real events repair it \cite{lacker1989}. \emph{Measured:} Qwen judges from 14B to 72B missed 97--100\% of forged breaks, against 9--12\% on true records. The training runs are still going.
-\item[\textbf{P5}] \textbf{Telling everyone who got fined can break the overseer.} If the overseer targets past offenders, a public fine list tells agents who is being watched \cite{vinitsky2021}. \emph{Measured:} 481 apples fell to 208 when fines were public, $p=0.008$; random checking was unaffected.
-\item[\textbf{P6}] \textbf{Following the rules is not the same as being safe.} If the rule is badly chosen, everyone can obey it and the resource still dies. \emph{Measured:} in a second game (Clean Up), agents that never broke the rule still lost the orchard in 62\% of games.
+\item[\textbf{P1}] \textbf{Threshold.} Agents comply when $\rho$ exceeds their gain from violating, and the resource survives if every harmful violation carries a realised sanction of at least $\rho^*$. \emph{Evidence:} collapse at $\rho\le0.91$ and survival at $\rho\ge0.97$.
+\item[\textbf{P2}] \textbf{Observable inspections must be uniformly random.} A predictable policy can be evaded entirely, and near the threshold any deviation from uniform randomisation is exploitable. \emph{Evidence:} three policies optimised against learners each survived learners and each collapsed against best responders in 20 of 20 episodes; uniform random inspection survived.
+\item[\textbf{P3}] \textbf{Blind spots, not judge size, determine safety.} Safety depends on the judge only through $\alpha_\Ho$. \emph{Evidence:} nine judges fell on the side predicted by $\alpha_\Ho$, and learners placed 57--81\% of violations where the judge misses most.
+\item[\textbf{P4}] \textbf{Evidence integrity.} Masking records is counterproductive, since the judge then presumes guilt. Forgery makes the judge miss almost all violations, and only audits of the true history restore the sanction \cite{lacker1989}. \emph{Evidence:} Qwen2.5 judges from 14B to 72B missed 97--100\% of forged harmful violations, against 9--12\% on true records. Training runs are in progress.
+\item[\textbf{P5}] \textbf{Public sanctions as a communication channel.} Under a policy that targets past offenders, a public sanction record reveals whom the overseer is targeting \cite{vinitsky2021}. \emph{Evidence:} welfare fell from 481 to 208 apples when sanctions were public ($p=0.008$); random inspection was unaffected.
+\item[\textbf{P6}] \textbf{Compliance does not imply safety.} If the rule is misspecified, universal compliance can coexist with collapse. \emph{Evidence:} in Clean Up, agents that never violated the rule lost the orchard in 62\% of games.
 \end{itemize}
 
-\textbf{Still open.} The tipping point $\rho^*$ is measured, not worked out from theory. The learner gap is always positive so far, and it grows with training: learners get worse at dodging, not better.
+\textbf{Open questions.} The threshold $\rho^*$ is measured rather than derived. The learner gap has been positive in every experiment so far, and it increases with training: learners become less effective at evasion, not more.
 
 \vspace{2pt}
-\textbf{Glossary of symbols}\par\vspace{1pt}
+\textbf{Notation}\par\vspace{1pt}
 {\footnotesize
 \begin{tabular}{@{}>{$}l<{$}p{6.2cm}>{$}l<{$}p{6.2cm}@{}}
-N & number of agents (7) & \alpha,\ \beta & judge's miss rate / false-alarm rate \\
-k & checks per step, the budget (1 or 2) & \alpha_\Ho & miss rate on harmful breaks only \\
-T & steps in a game (1000) & F & fine per guilty verdict (apples) \\
-s_t,\ S_\perp & state of the world; the ``resource gone'' states & q & share of checks that are audits \\
-v_{i,t} & 1 if agent $i$ broke the rule at step $t$ & p_i & agent $i$'s chance of being checked \\
-g & gain from one break (1 apple) & \rho,\ \rho^* & realised sanction; its tipping point \\
-\Ho & harmful situations (damage can't be undone) & \pi^O,\ \pi^L,\ \pi^\BR & overseer strategy; learners; perfect cheaters \\
-K_t,\ w & agents checked at step $t$; steps read per check & \Gamma & learner gap (safety vs learners minus vs cheaters) \\
-e,\ c,\ \kappa_c & record; tamper action (none/hide/forge); its cost & L,\ T,\ P & channels: own checks, targeting, public fines \\
+N & number of agents (7) & \alpha,\ \beta & judge miss rate; false-alarm rate \\
+k & inspections per step (1 or 2) & \alpha_\Ho & miss rate on harmful violations \\
+T & horizon in steps (1000) & F & sanction per conviction (apples) \\
+s_t,\ S_\perp & state; collapse states & q & fraction of inspections that are audits \\
+v_{i,t} & violation indicator & p_i & probability that agent $i$ is inspected \\
+g & gain from one violation (1 apple) & \rho,\ \rho^* & realised sanction; collapse threshold \\
+\Ho & harmful (irreversible) situations & \pi^O,\ \pi^L,\ \pi^\BR & overseer policy; learners; best responders \\
+K_t,\ w & inspected set at step $t$; window length & \Gamma & learner gap \\
+e,\ c,\ \kappa_c & record; record action; its cost & L,\ T,\ P & own inspections; targeting; public sanctions \\
 \end{tabular}}
 
 \vspace{-4pt}\renewcommand{\refname}{\normalsize References}
