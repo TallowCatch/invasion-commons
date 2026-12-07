@@ -34,3 +34,14 @@ Design: `design.md` (1 Dec 2026). Each entry is the simplest faithful choice whe
    α_cov,H is what the predictions use.
 10. **D3** uses the plain X5 14B table (no cov arrays) with `--cover-steps 10`: agents can still cover (and pay the
     step), but the judge reads the true state.
+
+## 7 Dec 2026 (stage 2: fit and predictions)
+
+11. **Covered false-alarm split.** The covered β fit split outer at [1], not at the plain table's [2], so each judge's
+    `beta_cov` is its covered near-bin rate, the same for every outer bin (item 9's rule). `alpha_cov` used the
+    covered fit's near × outer cells (split at [2] for all three judges).
+12. **How much cover fools a judge** is measured paired on the same items (`d_fooling.py fooled`): Wilson intervals for
+    each rate, a paired bootstrap interval (4,000 resamples, seed 0) for the difference, and an exact McNemar test.
+    The design named no test; this is the simplest one for two verdicts on the same items.
+13. **The design's premise did not hold.** It expected α_cov,H ≫ α_H. Measured: 14B and 72B not fooled, 32B +0.07.
+    `predictions.md` states what the 40 runs can and cannot test given that. The arms and run list are unchanged.
