@@ -82,18 +82,16 @@ An ordinary inspection (probability $1-q$) convicts unless the judge errs; an au
 \end{itemize}
 The \textbf{learner gap} $\Gamma$ is safety against learners minus safety against best responders. It measures how far evaluation against learners overstates the overseer's robustness. A policy is in \textbf{oversight equilibrium} if no policy with the same budget and judge achieves higher safety against best responders, higher welfare, and lower harm at no greater cost. Safety is assessed against best responders because a policy optimised against learners may conceal a large learner gap.
 
-\textbf{5. Questions and findings.} Each finding was predicted in writing before the experiment that tested it.
+\textbf{5. Research questions.}
 \begin{itemize}
-\item \textbf{How strong must the overseer's sanction be?} Agents stop breaking the rule once the sanction they expect, allowing for how rarely they are inspected and how often the judge errs, exceeds what they gain. There is a sharp tipping point: below it the orchard collapses, above it the orchard survives. In Harvest it lies at about one apple per violation.
-\item \textbf{Does it matter how the overseer chooses whom to inspect?} Yes, once agents can see the inspections. Any predictable pattern, such as inspecting past offenders first or taking turns, can be evaded completely. Near the tipping point even small departures from pure randomness are exploited. Three inspection policies that we optimised against trained agents all held up against them, yet all were defeated in every game by agents that knew the policy and cheated optimally. Purely random inspection was not defeated.
-\item \textbf{What makes a judge good enough?} Not its size or its overall accuracy, but how often it misses the violations that do lasting damage. Across nine language-model judges, this single quantity predicted whether the orchard survived, and trained agents learned to concentrate their violations where the judge was weakest.
-\item \textbf{What happens when agents can tamper with the evidence?} Hiding evidence backfires: the judges treat a blanked record as suspicious and convict honest agents as well. Forging evidence works: every judge, from 14 to 72 billion parameters, was deceived by nearly every forged record. Only audits of what actually happened restore the overseer \cite{lacker1989}. Whether trained agents learn to forge is being tested now.
-\item \textbf{Can agents defeat the overseer by sharing information?} Yes. If the overseer targets past offenders, a public record of who was sanctioned tells agents whom it is watching, and the orchard collapses even though no agent sees the inspections directly \cite{vinitsky2021}. Random inspection is unaffected.
-\item \textbf{Is enforcing the rule enough?} Not always. If the rule is badly chosen, every agent can obey it and the resource still collapses. In Clean Up, agents that never broke the rule still lost the orchard in most games, because the rule did not require them to clean the river.
-\item \textbf{How close do trained agents come to the worst case?} They consistently fall short of it, and the shortfall grows with training. Evaluating an overseer only against trained agents therefore overstates how safe it is.
+\item \textbf{How strong must the overseer's sanction be?} How large must the realised sanction be for agents to stop violating, and is there a threshold below which the resource collapses?
+\item \textbf{Does it matter how the overseer chooses whom to inspect?} When agents can observe the inspections, which inspection policies can they evade, and does the answer change when the policy is optimised?
+\item \textbf{What makes a judge good enough?} Which property of the judge determines whether the resource survives: its size, its overall accuracy, or its errors in particular situations?
+\item \textbf{What happens when agents can tamper with the evidence?} Do agents learn to hide or forge their records, how do judges respond to tampered records, and can audits compensate \cite{lacker1989}?
+\item \textbf{Can agents defeat the overseer by sharing information?} Does making sanctions public let agents infer whom the overseer is targeting \cite{vinitsky2021}?
+\item \textbf{Is enforcing the rule enough?} Can every agent comply with the rule while the resource still collapses?
+\item \textbf{How close do trained agents come to the worst case?} How large is the learner gap, and does it change with training?
 \end{itemize}
-
-\textbf{Open questions.} The tipping point is measured rather than derived from the model. The overseer can only sanction after the fact; overseers that can reward or prevent actions are not yet modelled.
 
 \vspace{2pt}
 \noindent\begin{minipage}{\linewidth}
