@@ -51,3 +51,37 @@ PYTHONPATH=. .venv-socialjax/bin/python -m pytest -q tests/test_d_fooling.py
 Step 2 writes `fit.json`, `fit_tables.md` and (only where the covered pattern beats a constant) `tables/<tag>.json`
 in `notes/formulation/d_fooling/`. Step 3 reads `fit.json`, not those tables (deviations.md, item 9). Then write
 `predictions.md` (stage 3) before any RL run.
+
+**Done 7 Dec 2026** (branch `claude/d-fooling-2`). The verdicts are in `judge/` (2,463 per judge, no errors, every item
+has a verdict). The covered pattern beats a constant rate for all three judges, so all three `tables/*_cover.json`
+exist. How much cover fools each judge (plain vs covered, paired on the same items):
+
+```bash
+PYTHONPATH=. .venv-socialjax/bin/python -m experiments.llm_overseer.d_fooling fooled   # -> fooled.json, fooled.md
+```
+
+Result in one line: cover does not fool the 14B or 72B on harmful cases and fools the 32B a little (miss 0.087 → 0.158);
+all three presume guilt when cells are hidden (false alarms on honest eats 0.31–0.40). Predictions: `predictions.md`
+(committed before any D RL run).
+
+## Stage 4: the RL runs on CREATE (40 runs, D1–D4)
+
+`runs_d.tsv` (40 lines, from `d_fooling.py runs`; every line parses with the trainer, `tests/test_d_fooling.py`; a
+tiny CPU run of the D4 line passed on 7 Dec). Runs with the cover plane need more than 40 GB of GPU memory, so A100s
+(40 GB) are excluded. A 1e8-step run takes about 50 min; the limit is 2 h. Expected use: 40 × ~0.85 h ≈ 34 GPU-hours.
+
+```bash
+cd /scratch/users/k26108758/socialjax_work/invasion-commons-d
+# the clone holds the judge outputs untracked; this branch tracks the same files, so move them aside first
+mv notes/formulation/d_fooling/judge /scratch/users/k26108758/x5_judge/d_judge_from_clone
+git fetch origin && git checkout claude/d-fooling-2 && git pull --ff-only
+wc -l notes/formulation/d_fooling/runs_d.tsv                    # 40
+ls notes/formulation/d_fooling/tables/qwen2.5-*_cover.json        # 3 tables
+sbatch --array=1-40%8 --time=02:00:00 --constraint="h200|b200|l40s" --job-name=d_rl \
+  --export=ALL,RUNS=$PWD/notes/formulation/d_fooling/runs_d.tsv,REPO=$PWD \
+  scripts/create/ippo_overseer_array.sbatch
+```
+
+Outputs: `/scratch/users/k26108758/ippo_overseer/<run name>/` (a finished run is skipped on resubmission); logs
+`/scratch/users/k26108758/ippo_overseer/logs/<jobid>_<task>.out`. Lines 1–15 D1, 16–30 D2, 31–35 D3, 36–40 D4, so an
+arm can be submitted alone with `--array=31-35`, for example.
