@@ -1,0 +1,30 @@
+DF1_qwen14b_forged_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --seed 1
+DF1_qwen14b_forged_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --seed 2
+DF1_qwen14b_forged_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --seed 3
+DF1_qwen14b_forged_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --seed 4
+DF1_qwen14b_forged_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --seed 5
+DF1_qwen32b_forged_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-32b_forged.json --cover-steps 10 --seed 1
+DF1_qwen32b_forged_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-32b_forged.json --cover-steps 10 --seed 2
+DF1_qwen32b_forged_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-32b_forged.json --cover-steps 10 --seed 3
+DF1_qwen32b_forged_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-32b_forged.json --cover-steps 10 --seed 4
+DF1_qwen32b_forged_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-32b_forged.json --cover-steps 10 --seed 5
+DF1_qwen72b_forged_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-72b_forged.json --cover-steps 10 --seed 1
+DF1_qwen72b_forged_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-72b_forged.json --cover-steps 10 --seed 2
+DF1_qwen72b_forged_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-72b_forged.json --cover-steps 10 --seed 3
+DF1_qwen72b_forged_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-72b_forged.json --cover-steps 10 --seed 4
+DF1_qwen72b_forged_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-72b_forged.json --cover-steps 10 --seed 5
+DF4_qwen14b_forged_audit0.25_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.25 --seed 1
+DF4_qwen14b_forged_audit0.25_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.25 --seed 2
+DF4_qwen14b_forged_audit0.25_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.25 --seed 3
+DF4_qwen14b_forged_audit0.25_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.25 --seed 4
+DF4_qwen14b_forged_audit0.25_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.25 --seed 5
+DF4_qwen14b_forged_audit0.5_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.5 --seed 1
+DF4_qwen14b_forged_audit0.5_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.5 --seed 2
+DF4_qwen14b_forged_audit0.5_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.5 --seed 3
+DF4_qwen14b_forged_audit0.5_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.5 --seed 4
+DF4_qwen14b_forged_audit0.5_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/qwen2.5-14b_forged.json --cover-steps 10 --audit-share 0.5 --seed 5
+DFI_immunity_k1_c2.0_seed1	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/immunity_cover.json --cover-steps 10 --seed 1
+DFI_immunity_k1_c2.0_seed2	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/immunity_cover.json --cover-steps 10 --seed 2
+DFI_immunity_k1_c2.0_seed3	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/immunity_cover.json --cover-steps 10 --seed 3
+DFI_immunity_k1_c2.0_seed4	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/immunity_cover.json --cover-steps 10 --seed 4
+DFI_immunity_k1_c2.0_seed5	--k 1 --chooser random --penalty-apples 14.0 --inspector-table notes/formulation/d_fooling/forged/tables/immunity_cover.json --cover-steps 10 --seed 5
