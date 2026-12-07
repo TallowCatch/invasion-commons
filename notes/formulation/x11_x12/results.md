@@ -310,3 +310,18 @@ exact Plackett-Luce inclusion; 19,000 steps). Random looks give every agent 2/7 
     survival, though, relies on the learners' shortfall, as above.
 - **Pita, Jain, Tambe, Ordóñez & Kraus 2010** (AIJ 174(15)) and **Nguyen et al. 2013** (AAAI): bounded-rational
   attackers deviate from the best response (see finding 2 above).
+
+**In Ameer's reading matrix, relevant and still "To read" (7 Dec):**
+- Greenblatt et al. 2024, *AI Control*;
+- *Multi-Agent AI Control: Distributed Attacks Hamper Per-Instance Monitors* (2026);
+- Gans & Holden 2026, *When Does Randomized Oversight Align AI Agents That Can Conceal?*;
+- *Blindfold: Keeping the Audit Coin Secret from LLM Agents* (2026);
+- *Deep RL for Green Security Games with Real-Time Information* (2019);
+- Vinitsky et al. 2023, public sanctions;
+- Parisi et al. 2024, *Monitored MDPs*.
+
+Not in the matrix yet:
+- Griffin et al. 2024;
+- Pita et al. 2008 and 2010;
+- Korzhyk et al. 2011;
+- Nguyen et al. 2013.
